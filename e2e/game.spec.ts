@@ -136,7 +136,8 @@ test('a pencil is heard when a score is written, unless the sound is off', async
   await expect(openScores(page)).toHaveCount(6);
   // Loading a game and drawing the card again are silent.
   await page.getByRole('button', { name: 'Rules' }).click();
-  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.setViewportSize({ width: 1280, height: 800 });
   expect(await noises()).toBe(0);
   await openScores(page).first().click();
