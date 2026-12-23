@@ -427,6 +427,8 @@ h3 {
   border-top-color: var(--brass-rule);
 }
 .take {
+  display: block;
+  margin: 0 auto;
   width: 66px;
   max-width: 94%;
   height: 36px;
