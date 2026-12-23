@@ -1,4 +1,4 @@
-import type { Face, RandomState } from './types';
+import type { Face, RandomState } from './types.ts';
 
 /** One step of sfc32. Pure: returns the value and the next state. */
 export function nextUint32(state: RandomState): { value: number; state: RandomState } {

@@ -1,5 +1,5 @@
-import { nextFace, seedRandom } from './random';
-import { openCategories, scoreDice } from './scoring';
+import { nextFace, seedRandom } from './random.ts';
+import { openCategories, scoreDice } from './scoring.ts';
 import {
   CATEGORIES,
   DICE_COUNT,
@@ -10,6 +10,7 @@ import {
   SAVE_VERSION,
   type Action,
   type Card,
+  type Category,
   type Dice,
   type EngineError,
   type Face,
@@ -18,7 +19,7 @@ import {
   type Player,
   type Result,
   type Seed,
-} from './types';
+} from './types.ts';
 
 export const NO_HOLDS: Holds = [false, false, false, false, false];
 

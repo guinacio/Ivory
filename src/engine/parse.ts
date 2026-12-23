@@ -1,5 +1,5 @@
-import { isPlayer, isSeed } from './reduce';
-import { openCategories } from './scoring';
+import { isPlayer, isSeed } from './reduce.ts';
+import { openCategories } from './scoring.ts';
 import {
   CATEGORIES,
   DICE_COUNT,
@@ -10,7 +10,7 @@ import {
   type Card,
   type Category,
   type GameState,
-} from './types';
+} from './types.ts';
 
 const UPPER_FACES = 6;
 

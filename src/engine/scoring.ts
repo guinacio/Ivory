@@ -1,4 +1,4 @@
-import { CATEGORIES, type Card, type Category, type Face } from './types';
+import { CATEGORIES, type Card, type Category, type Face } from './types.ts';
 
 const UPPER: Partial<Record<Category, Face>> = {
   ones: 1,

@@ -1,5 +1,5 @@
-export * from './types';
-export { reduce, emptyCard, NO_HOLDS } from './reduce';
-export { scoreDice, openCategories, cardTotal } from './scoring';
-export { randomSource } from './random';
-export { parseGame } from './parse';
+export * from './types.ts';
+export { reduce, emptyCard, NO_HOLDS } from './reduce.ts';
+export { scoreDice, openCategories, cardTotal } from './scoring.ts';
+export { randomSource } from './random.ts';
+export { parseGame } from './parse.ts';
