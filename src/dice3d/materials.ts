@@ -139,9 +139,9 @@ export function clothTexture(): Texture {
 export function woodTexture(): Texture {
   return tiled(512, (x, y) => {
     const wander = noise(x * 5, y * 4, 5, 4) * 1.7;
-    const rings = noise(x * 3 + wander, y * 22 + wander * 1.4, 0, 22);
+    const rings = noise(x * 3 + wander, y * 30 + wander * 1.4, 0, 30);
     const pores = noise(x * 24, y * 256, 24, 256);
-    return mix(CLUB.wood.dark, CLUB.wood.light, smoothstep(0.25, 0.7, rings)).map(
+    return mix(CLUB.wood.dark, CLUB.wood.light, smoothstep(0.3, 0.6, rings)).map(
       (c) => c * (0.7 + 0.45 * pores),
     );
   });

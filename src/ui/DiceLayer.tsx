@@ -32,7 +32,8 @@ function FlatDie({ face }: { face: Face | null }) {
 /** One real button per die. With 3D dice they sit over the picture; without, they are the dice. */
 export function DiceLayer({ game }: { game: GameState }) {
   const { controller, host } = useServices();
-  const flat = host.status.value === 'flat';
+  // Flat dice also stand in while the 3D ones are still loading.
+  const flat = host.status.value !== 'ready';
   const anchors = host.anchors.value;
   const hidden = controller.rolling.value || !game.dice;
   const enabled = controller.canHold.value;
@@ -53,7 +54,11 @@ export function DiceLayer({ game }: { game: GameState }) {
             class={`die ${held ? 'held' : ''}`}
             aria-label={label}
             aria-disabled={!enabled}
-            onClick={() => controller.toggleHold(die)}
+            onClick={(event) => {
+              controller.toggleHold(die);
+              // After a mouse or touch press, let go of the focus so that Space rolls.
+              if (event.detail > 0) event.currentTarget.blur();
+            }}
             style={
               flat || !box
                 ? undefined

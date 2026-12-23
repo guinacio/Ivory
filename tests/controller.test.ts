@@ -137,6 +137,21 @@ describe('against the computer', () => {
     expect(openCategories(controller.game.value!.cards[0]!)).toHaveLength(12);
   });
 
+  it('can be skipped while its dice are in the air', async () => {
+    const { controller, waits } = setup({ instant: false });
+    const { stage, throws } = fakeStage();
+    controller.setStage(stage);
+    controller.start([CPU, HUMAN]);
+    await until(() => waits.length === 1);
+    waits[0]!();
+    await until(() => throws.length === 1);
+    expect(controller.rolling.value).toBe(true);
+    controller.skip();
+    await until(() => controller.canAct.value);
+    expect(controller.game.value!.current).toBe(1);
+    expect(stage.finish).toHaveBeenCalled();
+  });
+
   it('continues its turn after a reload', async () => {
     const first = setup({ instant: false });
     first.controller.start([CPU, HUMAN]);
@@ -157,6 +172,41 @@ describe('against the computer', () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(controller.game.value).toBeNull();
     expect(controller.saved.value!.rollsUsed).toBe(0);
+  });
+});
+
+describe('when things go away', () => {
+  it('carries on if the 3D dice stop during a throw', async () => {
+    const { controller } = setup();
+    const { stage, throws } = fakeStage();
+    controller.setStage(stage);
+    controller.start([HUMAN]);
+    controller.roll();
+    throws[0]!.land();
+    controller.setStage(null);
+    await until(() => controller.canAct.value);
+    controller.roll();
+    await until(() => !controller.rolling.value);
+    expect(controller.game.value!.rollsUsed).toBe(2);
+  });
+
+  it('forgets a saved game that another tab finished', () => {
+    const { controller, store } = setup();
+    controller.start([HUMAN]);
+    controller.leave();
+    expect(controller.saved.value).not.toBeNull();
+    store.removeItem('ivory.game.v1');
+    controller.refresh();
+    expect(controller.saved.value).toBeNull();
+  });
+
+  it('makes no sound after leaving during a flat roll', async () => {
+    const { controller, sounds } = setup({ instant: false });
+    controller.start([HUMAN]);
+    controller.roll();
+    controller.leave();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(sounds.knock).not.toHaveBeenCalled();
   });
 });
 

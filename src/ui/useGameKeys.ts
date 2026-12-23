@@ -4,7 +4,7 @@ import { openDialog } from './context.ts';
 
 /**
  * Space rolls, 1 to 5 hold, arrows move through the open scores, Enter takes one.
- * Space on a toolbar button still presses that button.
+ * Space on a focused button presses that button, as it does everywhere else.
  */
 export function useGameKeys(controller: Controller) {
   useEffect(() => {
@@ -14,12 +14,13 @@ export function useGameKeys(controller: Controller) {
       event.ctrlKey ||
       event.metaKey ||
       event.altKey;
-    const inTools = (event: KeyboardEvent) =>
-      event.target instanceof Element && event.target.closest('.tools') !== null;
+    const onButton = (event: KeyboardEvent) =>
+      event.target instanceof Element && event.target.closest('button') !== null;
 
     const down = (event: KeyboardEvent) => {
       if (busy(event)) return;
-      if (event.key === ' ' && !inTools(event)) {
+      if (event.key === ' ') {
+        if (onButton(event)) return;
         event.preventDefault();
         if (!event.repeat) controller.roll();
       } else if (/^[1-5]$/.test(event.key)) {
@@ -40,15 +41,7 @@ export function useGameKeys(controller: Controller) {
         openDialog.value = 'rules';
       }
     };
-    // Some browsers press a focused button when Space is released.
-    const up = (event: KeyboardEvent) => {
-      if (event.key === ' ' && !busy(event) && !inTools(event)) event.preventDefault();
-    };
     window.addEventListener('keydown', down);
-    window.addEventListener('keyup', up);
-    return () => {
-      window.removeEventListener('keydown', down);
-      window.removeEventListener('keyup', up);
-    };
+    return () => window.removeEventListener('keydown', down);
   }, [controller]);
 }

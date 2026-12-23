@@ -109,6 +109,7 @@ describe('a throw', () => {
   });
 
   it('never goes through the table or jumps', () => {
+    let [sunk, step, turn] = [0, 0, 0];
     for (const { paths } of throws) {
       for (const path of paths) {
         const now = pose();
@@ -116,14 +117,17 @@ describe('a throw', () => {
         path.poseAt(path.delay, before);
         for (let t = path.delay; t <= path.duration + 0.01; t += 1 / 240) {
           path.poseAt(t, now);
-          expect(now.position.y).toBeGreaterThanOrEqual(restHeight(now.rotation) - 1e-9);
-          expect(now.position.distanceTo(before.position)).toBeLessThan(0.15);
-          expect(now.rotation.angleTo(before.rotation)).toBeLessThan(0.15);
+          sunk = Math.max(sunk, restHeight(now.rotation) - now.position.y);
+          step = Math.max(step, now.position.distanceTo(before.position));
+          turn = Math.max(turn, now.rotation.angleTo(before.rotation));
           before.position.copy(now.position);
           before.rotation.copy(now.rotation);
         }
       }
     }
+    expect(sunk).toBeLessThan(1e-9);
+    expect(step).toBeLessThan(0.15);
+    expect(turn).toBeLessThan(0.15);
   });
 
   it('keeps the dice clear of each other', () => {

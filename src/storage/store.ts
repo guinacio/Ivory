@@ -28,18 +28,39 @@ export function removeKey(store: Store, key: string): void {
   }
 }
 
-/** localStorage, or memory when the browser blocks it. */
-export function browserStore(): Store {
-  try {
-    const store = window.localStorage;
-    store.getItem('ivory');
-    return store;
-  } catch {
-    const memory = new Map<string, string>();
-    return {
-      getItem: (key) => memory.get(key) ?? null,
-      setItem: (key, value) => void memory.set(key, value),
-      removeItem: (key) => void memory.delete(key),
-    };
-  }
+/**
+ * Keeps a value in memory when the real store refuses it, so scores and settings
+ * last until the page closes even if storage is full or blocked.
+ */
+export function withMemory(open: () => Store): Store {
+  const memory = new Map<string, string>();
+  return {
+    getItem(key) {
+      const kept = memory.get(key);
+      if (kept !== undefined) return kept;
+      try {
+        return open().getItem(key);
+      } catch {
+        return null;
+      }
+    },
+    setItem(key, value) {
+      try {
+        open().setItem(key, value);
+        memory.delete(key);
+      } catch {
+        memory.set(key, value);
+      }
+    },
+    removeItem(key) {
+      memory.delete(key);
+      try {
+        open().removeItem(key);
+      } catch {
+        // Storage is blocked, so there is nothing to remove.
+      }
+    },
+  };
 }
+
+export const browserStore = (): Store => withMemory(() => window.localStorage);

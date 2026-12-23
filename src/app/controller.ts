@@ -118,7 +118,7 @@ export function createController(env: Environment) {
       await settled;
     } else {
       await pause(FLAT_ROLL);
-      if (!skipping.value) env.sounds.knock(0.8);
+      if (!skipping.value && mine === session) env.sounds.knock(0.8);
     }
     if (mine !== session) return;
     rolling.value = false;
@@ -279,6 +279,11 @@ export function createController(env: Environment) {
     changeSettings(patch: Partial<Settings>) {
       settings.value = { ...settings.value, ...patch };
       saveSettings(env.store, settings.value);
+    },
+    /** Read storage again after another tab changed it. */
+    refresh() {
+      scores.value = loadScores(env.store);
+      if (!game.value) saved.value = loadGame(env.store);
     },
     clearScores() {
       clearScores(env.store);

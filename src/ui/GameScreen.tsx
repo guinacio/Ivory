@@ -19,12 +19,19 @@ export function GameScreen({ game }: { game: GameState }) {
   const rollButton = useRef<HTMLButtonElement>(null);
   useGameKeys(controller);
 
-  // Scoring removes the focused button, so hand the focus to Roll for the next turn.
+  const over = game.status === 'over';
+  const rolling = controller.rolling.value;
+
+  // Scoring and rolling remove the score buttons. If one had the focus, hand it to Roll.
   useEffect(() => {
     if (document.activeElement === document.body) rollButton.current?.focus({ preventScroll: true });
-  }, [game.current, game.round]);
+  }, [game.current, game.round, rolling]);
 
-  const over = game.status === 'over';
+  // The result replaces any panel left open during the computer's last turn.
+  useEffect(() => {
+    if (over) openDialog.value = null;
+  }, [over]);
+
   const computer = controller.computerTurn.value;
   const left = ROLLS_PER_TURN - game.rollsUsed;
   const loose = game.dice ? game.holds.filter((held) => !held).length : DICE_COUNT;
@@ -32,7 +39,7 @@ export function GameScreen({ game }: { game: GameState }) {
 
   let label = `Roll ${loose === 1 ? '1 die' : `${loose} dice`}`;
   if (computer) label = 'Finish its turn';
-  else if (controller.rolling.value) label = 'Rolling';
+  else if (rolling) label = 'Rolling';
   else if (left === 0) label = 'Choose a score';
   else if (loose === 0) label = 'All dice held';
 

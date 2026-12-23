@@ -802,9 +802,47 @@ h3 {
   }
 }
 
+@media (max-width: 760px) and (max-height: 479px) {
+  .screen {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+    column-gap: 10px;
+  }
+  .scorecard {
+    padding: 8px 14px;
+  }
+  .row {
+    --column: 54px;
+    font-size: 15px;
+  }
+  .scorecard:is([data-players='3'], [data-players='4']) .row {
+    --column: 40px;
+  }
+  .category small {
+    display: none;
+  }
+  .total .name {
+    font-size: 13px;
+  }
+  .total b {
+    font-size: 19px;
+  }
+  .tools {
+    gap: 4px;
+  }
+  .tools button {
+    padding: 0 7px;
+    font-size: 14px;
+  }
+  .roll {
+    min-width: 0;
+    padding: 0 12px;
+    font-size: 16px;
+  }
+}
+
 /* Phones and narrow windows: the table on top, the card below, Roll at the bottom. */
 
-@media (max-width: 860px) and (orientation: portrait), (max-width: 640px) {
+@media (max-width: 860px) and (orientation: portrait), (max-width: 640px) and (min-height: 480px) {
   .screen {
     padding: 0;
     grid-template: 'bar' auto 'felt' minmax(190px, 1fr) 'card' minmax(0, auto) 'act' auto / minmax(0, 1fr);
@@ -845,7 +883,7 @@ h3 {
   }
   .act {
     background: var(--panel-solid);
-    padding: 8px 16px calc(10px + env(safe-area-inset-bottom));
+    padding: 8px 16px 10px;
     border-top: 1px solid var(--brass-rule);
   }
   .left {
@@ -957,7 +995,7 @@ h3 {
 
 /* Small phones: slightly lower rows, so the dice stay large enough to tap. */
 
-@media (max-width: 640px) and (max-height: 700px) {
+@media (max-width: 640px) and (min-height: 480px) and (max-height: 700px) {
   .game {
     grid-template-rows: auto minmax(218px, 1fr) minmax(0, auto) auto;
   }

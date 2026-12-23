@@ -3,7 +3,9 @@ const CACHE = 'ivory-__VERSION__';
 const FILES = [/* files */];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));
+  // Skip the browser's own cache, or a new version could be stored with an old page.
+  const fresh = FILES.map((file) => new Request(file, { cache: 'reload' }));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(fresh)));
 });
 
 self.addEventListener('activate', (event) => {

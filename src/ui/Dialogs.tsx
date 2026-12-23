@@ -61,7 +61,7 @@ function Rules() {
       <h3>Keys</h3>
       <dl class="rules">
         <dt>Space</dt>
-        <dd>Roll</dd>
+        <dd>Roll, or press the button you moved to</dd>
         <dt>1 to 5</dt>
         <dd>Hold or release a die</dd>
         <dt>Arrows, Enter</dt>

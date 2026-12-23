@@ -63,7 +63,7 @@ export function createSounds(): Sounds {
           const samples = noise.getChannelData(0);
           for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
         }
-        if (context.state === 'suspended') void context.resume().catch(() => undefined);
+        if (context.state !== 'running') void context.resume().catch(() => undefined);
       } catch {
         context = null; // No audio device. The game is silent.
       }

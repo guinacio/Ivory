@@ -8,7 +8,7 @@ interface Props {
   children: ComponentChildren;
 }
 
-/** A modal panel. Without onClose it has no close button and Escape does nothing. */
+/** A modal panel. Without onClose it stays open until its own buttons are used. */
 export function Dialog({ title, onClose, children, ...rest }: Props) {
   const element = useRef<HTMLDialogElement>(null);
   const heading = useId();
@@ -16,7 +16,11 @@ export function Dialog({ title, onClose, children, ...rest }: Props) {
     const dialog = element.current!;
     const before = document.activeElement;
     dialog.showModal();
+    // Browsers may close a dialog on a second Escape whatever the page says.
+    const reopen = () => dialog.isConnected && !onClose && dialog.showModal();
+    dialog.addEventListener('close', reopen);
     return () => {
+      dialog.removeEventListener('close', reopen);
       dialog.close();
       if (before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true });
     };

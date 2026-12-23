@@ -13,6 +13,7 @@ import {
   saveGame,
   saveSettings,
   withLegacy,
+  withMemory,
   type HighScore,
   type Store,
 } from '../src/storage/index.ts';
@@ -93,6 +94,16 @@ describe('saved game and settings', () => {
     expect(saveGame(blocked, start())).toBe(false);
     expect(addScores(blocked, [score(10)])).toEqual([score(10)]);
     expect(() => clearScores(blocked)).not.toThrow();
+  });
+
+  it('last until the page closes when storage is readable but full', () => {
+    const full = withMemory(() => ({ ...memoryStore(), setItem: refuse }));
+    addScores(full, [score(250)]);
+    addScores(full, [score(200)]);
+    expect(loadScores(full).map((s) => s.score)).toEqual([250, 200]);
+    clearScores(full);
+    expect(loadScores(full)).toEqual([]);
+    expect(loadScores(withMemory(refuse))).toEqual([]);
   });
 
   it('trims names to sixteen letters', () => {

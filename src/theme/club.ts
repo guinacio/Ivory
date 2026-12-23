@@ -20,8 +20,8 @@ export const CLUB = {
     pipRoughness: 0.16,
     glow: 0x4a2a10,
   },
-  cloth: { dark: [0.001, 0.05, 0.028] as Linear, light: [0.003, 0.098, 0.057] as Linear },
-  wood: { dark: [0.075, 0.02, 0.006] as Linear, light: [0.46, 0.17, 0.045] as Linear },
+  cloth: { dark: [0.003, 0.075, 0.042] as Linear, light: [0.008, 0.138, 0.082] as Linear },
+  wood: { dark: [0.1, 0.028, 0.008] as Linear, light: [0.66, 0.29, 0.085] as Linear },
   felt: 0x5c1a20,
   light: {
     lamp: 0xffe9c9,

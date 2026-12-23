@@ -137,6 +137,79 @@ test('flat dice take over without WebGL', async ({ page }) => {
   await expect(openScores(page)).toHaveCount(6);
 });
 
+test('Space presses a focused die, but rolls after a mouse press', async ({ page }) => {
+  await openMoment(page);
+  await expect(openScores(page)).toHaveCount(6);
+  await dice(page).nth(3).focus();
+  await page.keyboard.press('Space');
+  await expect(dice(page).nth(3)).toHaveAccessibleName('Die 4 held, five');
+  await expect(page.getByText('1 roll left')).toBeVisible();
+  await dice(page).nth(3).click();
+  await page.keyboard.press('Space');
+  await expect(page.getByText('No rolls left')).toBeVisible();
+});
+
+test('rolling from a score hands the focus to Roll', async ({ page }) => {
+  await openMoment(page);
+  await expect(openScores(page)).toHaveCount(6);
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('.take:focus')).toHaveCount(1);
+  await roll(page).dispatchEvent('click');
+  await expect(page.locator('.roll')).toBeFocused();
+});
+
+test('the result stays open, and a panel left open does not come back', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const full = (card: GameState['cards'][number], open: boolean) =>
+    Object.fromEntries(Object.entries(card).map(([k, v]) => [k, k === 'chance' && open ? null : (v ?? 5 * Number(k === 'chance'))]));
+  const [mine, theirs] = ROUND_EIGHT.cards;
+  await openMoment(page, {
+    ...ROUND_EIGHT,
+    round: 13,
+    current: 1,
+    dice: [1, 2, 2, 4, 6],
+    cards: [full(mine!, false), full(theirs!, true)] as unknown as GameState['cards'],
+  });
+  await page.getByRole('button', { name: 'Menu' }).click();
+  const result = page.getByRole('heading', { name: /wins? by/ });
+  await expect(result).toBeVisible({ timeout: 20_000 });
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(result).toBeVisible();
+  await page.getByRole('button', { name: 'Main menu' }).click();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByText('Round 1 of 13')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('the game can be played before the 3D dice arrive', async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/stage-*.js', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await openMoment(page);
+  await expect(page.locator('.flat-die')).toHaveCount(5);
+  await dice(page).nth(3).click();
+  release();
+  await expect(page.locator('.flat-die')).toHaveCount(0);
+  await expect(dice(page).nth(3)).toHaveAccessibleName('Die 4 held, five');
+});
+
+test('losing WebGL during a throw does not stop the game', async ({ page }) => {
+  await openMoment(page);
+  await expect(page.locator('.flat-die')).toHaveCount(0);
+  await expect(openScores(page)).toHaveCount(6);
+  await roll(page).click();
+  await page.evaluate(() => {
+    document.querySelector('canvas')!.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext();
+  });
+  await expect(page.locator('.flat-die')).toHaveCount(5);
+  await expect(openScores(page)).toHaveCount(6);
+});
+
 test('flat dice take over if WebGL stops', async ({ page }) => {
   await openMoment(page);
   await expect(dice(page)).toHaveCount(5);
@@ -178,6 +251,7 @@ for (const [name, viewport] of Object.entries({
   phone: { width: 390, height: 844 },
   'small phone': { width: 360, height: 640 },
   'phone on its side': { width: 844, height: 390 },
+  'small phone on its side': { width: 640, height: 360 },
   tablet: { width: 820, height: 1180 },
   laptop: { width: 1280, height: 720 },
 })) {
@@ -188,6 +262,7 @@ for (const [name, viewport] of Object.entries({
     const button = (await roll(page).boundingBox())!;
     expect(button.y + button.height).toBeLessThanOrEqual(viewport.height);
     expect(button.height).toBeGreaterThanOrEqual(44);
+    expect((await page.locator('.scorecard').boundingBox())!.height).toBeGreaterThan(200);
     for (const die of await dice(page).all()) {
       const box = (await die.boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(-1);

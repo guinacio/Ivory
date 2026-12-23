@@ -10,7 +10,8 @@ import { ServicesContext } from './ui/context.ts';
 import { createStageHost } from './ui/stageHost.ts';
 
 const sounds = createSounds();
-for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, sounds.unlock);
+// iPhones only accept the end of a touch as a reason to start sound.
+for (const type of ['pointerdown', 'pointerup', 'click', 'keydown']) window.addEventListener(type, sounds.unlock);
 
 const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 const systemReducedMotion = signal(motionQuery.matches);
@@ -28,6 +29,9 @@ controller.settings.subscribe(({ volume, muted }) => sounds.setVolume(volume, mu
 controller.reducedMotion.subscribe((reduced) => {
   document.documentElement.dataset.motion = reduced ? 'less' : 'full';
 });
+
+// Another tab may have finished the saved game or added a score.
+window.addEventListener('storage', controller.refresh);
 
 const host = createStageHost(controller, sounds.knock);
 render(
