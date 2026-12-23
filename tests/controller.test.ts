@@ -210,6 +210,23 @@ describe('when things go away', () => {
   });
 });
 
+describe('the sound of a score being written', () => {
+  it('plays once for each score, of the person and of the computer, and not on loading', async () => {
+    const { controller, sounds, store } = setup();
+    controller.start([HUMAN, CPU]);
+    await playHuman(controller);
+    await until(() => controller.canAct.value);
+    const written = controller.game.value!.cards.map((card) => cardTotal(card));
+    expect(vi.mocked(sounds.score).mock.calls).toEqual(written.map((points) => [points]));
+
+    const again = setup({ store });
+    again.controller.resume();
+    again.controller.changeSettings({ muted: true });
+    expect(again.controller.game.value!.round).toBe(2);
+    expect(again.sounds.score).not.toHaveBeenCalled();
+  });
+});
+
 describe('pass and play', () => {
   it('saves every score and says who is next', async () => {
     const { controller } = setup();

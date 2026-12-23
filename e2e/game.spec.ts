@@ -111,6 +111,36 @@ test('the card shows a number only once it is scored', async ({ browser }) => {
   await context.close();
 });
 
+test('a pencil is heard when a score is written, unless the sound is off', async ({ page }) => {
+  await page.addInitScript(() => {
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      document.documentElement.dataset.noises = String(Number(document.documentElement.dataset.noises ?? 0) + 1);
+      return start.apply(this, args);
+    };
+  });
+  const noises = () => page.evaluate(() => Number(document.documentElement.dataset.noises ?? 0));
+  const solo = { ...ROUND_EIGHT, players: [ROUND_EIGHT.players[0]!], cards: [ROUND_EIGHT.cards[0]!] };
+  await openMoment(page, solo);
+  await expect(openScores(page)).toHaveCount(6);
+  // Loading a game and drawing the card again are silent.
+  await page.getByRole('button', { name: 'Rules' }).click();
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  expect(await noises()).toBe(0);
+  await openScores(page).first().click();
+  await expect(page.getByText('Round 9 of 13')).toBeVisible();
+  expect(await noises()).toBe(3); // Three strokes.
+
+  await page.evaluate((text) => localStorage.setItem('ivory.game.v1', text), JSON.stringify(solo));
+  await page.reload();
+  await page.getByRole('button', { name: /Continue your game/ }).click();
+  await page.getByRole('button', { name: 'Sound on' }).click();
+  await openScores(page).first().click();
+  await expect(page.getByText('Round 9 of 13')).toBeVisible();
+  expect(await noises()).toBe(0);
+});
+
 test('pass and play names each player', async ({ page }) => {
   await choose(page, 'Pass and play', ['Ana', 'Léo']);
   await page.getByRole('button', { name: 'Add a player' }).click();
