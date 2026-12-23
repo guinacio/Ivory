@@ -5,7 +5,6 @@ import type { DiceStage } from '../dice3d/types.ts';
 import {
   ROLLS_PER_TURN,
   cardTotal,
-  openCategories,
   reduce,
   scoreDice,
   type Action,
@@ -303,18 +302,4 @@ export function modeOf(players: readonly Player[]): ScoreMode {
   const computer = players.find((p) => p.kind === 'computer');
   if (computer?.kind === 'computer') return computer.level;
   return players.length > 1 ? 'together' : 'solo';
-}
-
-/** What each open category would pay now, and the highest of them. */
-export function previewScores(state: GameState): { values: Partial<Record<Category, number>>; best: Category | null } {
-  const values: Partial<Record<Category, number>> = {};
-  let best: Category | null = null;
-  if (state.dice) {
-    for (const category of openCategories(state.cards[state.current]!)) {
-      const value = scoreDice(state.dice, category);
-      values[category] = value;
-      if (value > (best ? values[best]! : 0)) best = category;
-    }
-  }
-  return { values, best };
 }

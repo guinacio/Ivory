@@ -4,9 +4,20 @@ import type { GameState } from '../src/engine/index.ts';
 import { ROUND_EIGHT, openMoment } from './moment.ts';
 
 const dice = (page: Page) => page.getByRole('button', { name: /^Die \d/ });
-const openScores = (page: Page) => page.getByRole('button', { name: /^Score \d+ points? in/ });
+const openScores = (page: Page) => page.getByRole('button', { name: /^Score in / });
 const roll = (page: Page) => page.getByRole('button', { name: /^Roll/ });
-const values = (page: Page) => dice(page).evaluateAll((all) => all.map((die) => die.getAttribute('aria-label')));
+const values = (page: Page) => dice(page).evaluateAll((all) => all.map((die) => die.getAttribute('aria-label')!));
+const held = (page: Page) => page.getByRole('button', { name: /^Die \d held/ });
+const loose = (page: Page, face = '') => page.getByRole('button', { name: new RegExp(`^Die \\d, ${face}`) });
+
+/** The game shows flat dice in a browser like this. */
+const withoutWebGL = (page: Page) =>
+  page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      return type.startsWith('webgl') ? null : Reflect.apply(original, this, [type, ...rest]);
+    } as typeof original;
+  });
 
 test.beforeEach(({ page }) => {
   page.on('pageerror', (error) => {
@@ -32,13 +43,13 @@ test('a full solo game with only the keyboard', async ({ page }) => {
     await page.keyboard.press('Space');
     await expect(openScores(page)).toHaveCount(14 - round);
     if (round === 1) {
-      const before = await values(page);
+      const face = (await values(page))[1]!.split(', ')[1]!;
       await page.keyboard.press('2');
-      await expect(dice(page).nth(1)).toHaveAccessibleName(/held/);
+      await expect(held(page)).toHaveAccessibleName(`Die 1 held, ${face}`);
       await page.keyboard.press('Space');
       await expect(page.getByText('2 rolls left')).toBeVisible();
       await expect(openScores(page)).toHaveCount(13);
-      expect((await values(page))[1]).toBe(before[1]!.replace(',', ' held,'));
+      await expect(held(page)).toHaveAccessibleName(`Die 1 held, ${face}`);
     }
     await page.keyboard.press('ArrowDown');
     await expect(page.locator('.take:focus')).toHaveCount(1);
@@ -75,12 +86,71 @@ test('a full game against the computer', async ({ page }) => {
 
 test('the computer plays its turn in the open', async ({ page }) => {
   await openMoment(page);
-  await page.getByRole('button', { name: 'Score 25 points in Full house' }).click();
+  await page.getByRole('button', { name: 'Score in Full house' }).click();
   await expect(page.getByText("computer's turn")).toBeVisible();
   await expect(openScores(page)).toHaveCount(0);
   await expect(page.getByRole('status')).toHaveText(/^Computer rolled .* 3 rolls left\.$/, { timeout: 15_000 });
   await expect(page.getByText('Round 9 of 13, your turn')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole('status')).toHaveText(/^Computer scored/);
+});
+
+test('the card shows a number only once it is scored', async ({ browser }) => {
+  const context = await browser.newContext({ hasTouch: true, serviceWorkers: 'block' });
+  const page = await context.newPage();
+  await openMoment(page, { ...ROUND_EIGHT, players: [ROUND_EIGHT.players[0]!], cards: [ROUND_EIGHT.cards[0]!] });
+  await expect(openScores(page)).toHaveCount(6);
+  for (const [category, name] of [
+    ['twos', 'Twos'],
+    ['fives', 'Fives'],
+    ['threeOfAKind', 'Three of a kind'],
+    ['fullHouse', 'Full house'],
+    ['ivory', 'Ivory'],
+    ['chance', 'Chance'],
+  ]) {
+    const row = page.locator(`[data-category=${category}]`);
+    await expect(row.getByRole('cell')).toHaveText('');
+    await expect(row.getByRole('button')).toHaveAccessibleName(`Score in ${name}`);
+    await expect(row.getByRole('button')).toHaveAccessibleDescription('');
+    // No row stands out as the one to take.
+    await expect(row).toHaveClass(/^row open\s+live$/);
+  }
+  // A row that pays nothing can be taken too, here by touch and on its name.
+  const ivory = page.locator('[data-category=ivory]');
+  await ivory.tap({ position: { x: 10, y: 20 } });
+  await expect(ivory.getByRole('cell')).toHaveText('0');
+  await expect(page.getByText('Round 9 of 13')).toBeVisible();
+  await context.close();
+});
+
+test('a pencil is heard when a score is written, unless the sound is off', async ({ page }) => {
+  await page.addInitScript(() => {
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      document.documentElement.dataset.noises = String(Number(document.documentElement.dataset.noises ?? 0) + 1);
+      return start.apply(this, args);
+    };
+  });
+  const noises = () => page.evaluate(() => Number(document.documentElement.dataset.noises ?? 0));
+  const solo = { ...ROUND_EIGHT, players: [ROUND_EIGHT.players[0]!], cards: [ROUND_EIGHT.cards[0]!] };
+  await openMoment(page, solo);
+  await expect(openScores(page)).toHaveCount(6);
+  // Loading a game and drawing the card again are silent.
+  await page.getByRole('button', { name: 'Rules' }).click();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  expect(await noises()).toBe(0);
+  await openScores(page).first().click();
+  await expect(page.getByText('Round 9 of 13')).toBeVisible();
+  expect(await noises()).toBe(3); // Three strokes.
+
+  await page.evaluate((text) => localStorage.setItem('ivory.game.v1', text), JSON.stringify(solo));
+  await page.reload();
+  await page.getByRole('button', { name: /Continue your game/ }).click();
+  await page.getByRole('button', { name: 'Sound on' }).click();
+  await openScores(page).first().click();
+  await expect(page.getByText('Round 9 of 13')).toBeVisible();
+  expect(await noises()).toBe(0);
 });
 
 test('pass and play names each player', async ({ page }) => {
@@ -99,13 +169,13 @@ test('pass and play names each player', async ({ page }) => {
 test('a reload keeps the dice, the holds and the card', async ({ page }) => {
   await openMoment(page);
   await expect(openScores(page)).toHaveCount(6);
-  await dice(page).nth(3).click();
+  await loose(page, 'five').click();
+  await expect(held(page)).toHaveCount(3);
   const before = await values(page);
   await page.reload();
   await page.getByRole('button', { name: /Continue your game/ }).click();
   await expect(openScores(page)).toHaveCount(6);
   expect(await values(page)).toEqual(before);
-  expect(before[3]).toBe('Die 4 held, five');
 });
 
 test('the dice show nothing until they settle', async ({ page }) => {
@@ -117,34 +187,81 @@ test('the dice show nothing until they settle', async ({ page }) => {
   await expect(openScores(page)).toHaveCount(6);
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ivory.game.v1')!) as GameState);
   const names = ['one', 'two', 'three', 'four', 'five', 'six'];
-  expect(await values(page)).toEqual(
-    saved.dice!.map((face, i) => `Die ${i + 1}${saved.holds[i] ? ' held' : ''}, ${names[face - 1]}`),
+  expect((await values(page)).map((name) => name.replace(/^Die \d/, '')).sort()).toEqual(
+    saved.dice!.map((face, i) => `${saved.holds[i] ? ' held' : ''}, ${names[face - 1]}`).sort(),
   );
 });
 
 test('flat dice take over without WebGL', async ({ page }) => {
-  await page.addInitScript(() => {
-    const original = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
-      return type.startsWith('webgl') ? null : Reflect.apply(original, this, [type, ...rest]);
-    } as typeof original;
-  });
+  await withoutWebGL(page);
   await openMoment(page);
   await expect(page.locator('.flat-die')).toHaveCount(5);
-  await dice(page).nth(3).click();
-  await expect(dice(page).nth(3)).toHaveAccessibleName('Die 4 held, five');
+  await loose(page, 'five').click();
+  await expect(held(page)).toHaveCount(3);
   await roll(page).click();
   await expect(openScores(page)).toHaveCount(6);
 });
 
+for (const kind of ['3D', 'flat']) {
+  test(`held dice are sorted, and everything counts from the left: ${kind} dice`, async ({ page }) => {
+    if (kind === 'flat') await withoutWebGL(page);
+    await openMoment(page, { ...ROUND_EIGHT, dice: [6, 1, 4, 3, 3], holds: [false, false, false, false, false] });
+    await expect(page.locator('.flat-die')).toHaveCount(kind === 'flat' ? 5 : 0);
+    await expect(openScores(page)).toHaveCount(6);
+    /** Buttons, names and focus order all follow the picture. */
+    const inScreenOrder = async () => {
+      const seen = await dice(page).evaluateAll((all) =>
+        all.map((die) => {
+          const box = die.getBoundingClientRect();
+          return { name: die.getAttribute('aria-label')!, x: box.x + box.width / 2 };
+        }),
+      );
+      expect(seen.map(({ name }) => name.slice(0, 5))).toEqual(['Die 1', 'Die 2', 'Die 3', 'Die 4', 'Die 5']);
+      expect(seen.map(({ x }) => x)).toEqual(seen.map(({ x }) => x).sort((a, b) => a - b));
+    };
+    const heldFaces = async () => (await values(page)).flatMap((name) => / held, (.*)/.exec(name)?.[1] ?? []);
+    await inScreenOrder();
+
+    // The focus stays on the die that was pressed, wherever it goes.
+    await loose(page, 'six').focus();
+    await page.keyboard.press('Space');
+    await expect(held(page)).toHaveCount(1);
+    await expect(page.locator('.die:focus')).toHaveAccessibleName(/held, six$/);
+    await inScreenOrder();
+
+    for (const face of ['three', 'one']) {
+      await loose(page, face).first().click();
+      await inScreenOrder();
+    }
+    await expect.poll(heldFaces).toEqual(['one', 'three', 'six']);
+
+    // A number key takes the die at that place, counted from the left.
+    const place = (await values(page)).findIndex((name) => name.endsWith(', four') && !name.includes('held')) + 1;
+    await page.keyboard.press(String(place));
+    await expect.poll(heldFaces).toEqual(['one', 'three', 'four', 'six']);
+    await loose(page).click();
+    await expect.poll(() => values(page)).toEqual([
+      'Die 1 held, one',
+      'Die 2 held, three',
+      'Die 3 held, three',
+      'Die 4 held, four',
+      'Die 5 held, six',
+    ]);
+    await inScreenOrder();
+    await expect(page.locator('.die-label')).toHaveText(Array(5).fill('Held'));
+    await page.keyboard.press('5');
+    await expect.poll(heldFaces).toEqual(['one', 'three', 'three', 'four']);
+  });
+}
+
 test('Space presses a focused die, but rolls after a mouse press', async ({ page }) => {
   await openMoment(page);
   await expect(openScores(page)).toHaveCount(6);
-  await dice(page).nth(3).focus();
+  await loose(page, 'five').focus();
   await page.keyboard.press('Space');
-  await expect(dice(page).nth(3)).toHaveAccessibleName('Die 4 held, five');
+  await expect(held(page)).toHaveCount(3);
   await expect(page.getByText('1 roll left')).toBeVisible();
-  await dice(page).nth(3).click();
+  await held(page).first().click();
   await page.keyboard.press('Space');
   await expect(page.getByText('No rolls left')).toBeVisible();
 });
@@ -185,17 +302,17 @@ test('the result stays open, and a panel left open does not come back', async ({
 
 test('the game can be played before the 3D dice arrive', async ({ page }) => {
   let release = () => {};
-  const held = new Promise<void>((resolve) => (release = resolve));
+  const gate = new Promise<void>((resolve) => (release = resolve));
   await page.route('**/stage-*.js', async (route) => {
-    await held;
+    await gate;
     await route.continue();
   });
   await openMoment(page);
   await expect(page.locator('.flat-die')).toHaveCount(5);
-  await dice(page).nth(3).click();
+  await loose(page, 'five').click();
   release();
   await expect(page.locator('.flat-die')).toHaveCount(0);
-  await expect(dice(page).nth(3)).toHaveAccessibleName('Die 4 held, five');
+  await expect(held(page)).toHaveCount(3);
 });
 
 test('losing WebGL during a throw does not stop the game', async ({ page }) => {
@@ -273,7 +390,49 @@ for (const [name, viewport] of Object.entries({
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
     // Each die is really the thing under its own centre.
-    for (let i = 0; i < 5; i++) await dice(page).nth(i).click();
+    for (const die of await dice(page).all()) await die.click({ trial: true });
+    for (const count of [3, 4, 5]) {
+      await loose(page).first().click();
+      await expect(held(page)).toHaveCount(count);
+    }
+    for (const die of await dice(page).all()) await die.click({ trial: true });
+  });
+}
+
+const FOUR_PLAYERS: GameState = {
+  ...ROUND_EIGHT,
+  players: ['Ana', 'Léo', 'Bia', 'Rui'].map((name) => ({ kind: 'human', name })),
+  cards: [0, 1, 1, 1].map((i) => ROUND_EIGHT.cards[i]!),
+};
+
+for (const [name, viewport, game] of [
+  ['1280x800', { width: 1280, height: 800 }, ROUND_EIGHT],
+  ['1280x800 with four players', { width: 1280, height: 800 }, FOUR_PLAYERS],
+  ['1280x720', { width: 1280, height: 720 }, ROUND_EIGHT],
+  ['1366x768', { width: 1366, height: 768 }, ROUND_EIGHT],
+  ['1024x768', { width: 1024, height: 768 }, ROUND_EIGHT],
+  ['1440x900', { width: 1440, height: 900 }, ROUND_EIGHT],
+  ['1920x1080', { width: 1920, height: 1080 }, ROUND_EIGHT],
+  ['phone', { width: 390, height: 844 }, ROUND_EIGHT],
+] as const) {
+  test(`the whole scorecard shows without scrolling: ${name}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await openMoment(page, game);
+    await expect(page.locator('.take')).toHaveCount(6);
+    const card = page.locator('.scorecard');
+    const { content, visible } = await card.evaluate((el) => ({ content: el.scrollHeight, visible: el.clientHeight }));
+    expect(content).toBeLessThanOrEqual(visible);
+    const frame = (await card.boundingBox())!;
+    const rows = card.getByRole('row');
+    await expect(rows).toHaveCount(14); // The totals and 13 categories.
+    for (const row of await rows.all()) {
+      const box = (await row.boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(frame.y);
+      expect(box.y + box.height).toBeLessThanOrEqual(Math.min(frame.y + frame.height, viewport.height));
+      // Nothing spills out of a row onto the next one.
+      const label = (await row.locator('> :first-child').boundingBox())!;
+      expect(label.height).toBeLessThanOrEqual(box.height);
+    }
   });
 }
 

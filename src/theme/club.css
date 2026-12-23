@@ -250,26 +250,14 @@ h3 {
 .die-label {
   position: absolute;
   transform: translate(-50%, -50%);
-  white-space: nowrap;
-  font-size: 16px;
-  color: #dfe8d8;
-  text-shadow: 0 1px 4px #000c;
-  animation: appear 0.15s;
-}
-.die-label b {
-  display: inline-block;
-  min-width: 24px;
-  height: 24px;
-  line-height: 24px;
+  padding: 0 8px;
   border-radius: 5px;
-  background: #04130dcc;
   font-size: 15px;
   font-weight: 600;
-}
-.held .die-label b {
-  background: var(--brass);
+  line-height: 24px;
   color: var(--brass-ink);
-  text-shadow: none;
+  background: var(--brass);
+  animation: appear 0.15s;
 }
 @keyframes appear {
   from {
@@ -340,7 +328,8 @@ h3 {
 .row {
   --column: 92px;
   position: relative;
-  flex: 1 1 53px;
+  /* Rows start at their lowest height and share the space left, so the card never scrolls while they fit. */
+  flex: 1 0 36px;
   min-height: 36px;
   max-height: 60px;
   display: flex;
@@ -426,26 +415,27 @@ h3 {
   border-top-color: var(--brass-rule);
 }
 .take {
+  display: block;
+  margin: 0 auto;
   width: 66px;
   max-width: 94%;
   height: 36px;
   padding: 0;
   border-radius: 6px;
-  color: var(--brass-light);
-  box-shadow: inset 0 0 0 1px #e2b65f80;
-  font-variant-numeric: inherit;
+  background: #e2b65f14;
+  box-shadow: inset 0 0 0 1px #e2b65f99;
 }
 .take::after {
   content: '';
   position: absolute;
   inset: 0 -12px;
 }
-.take.zero {
-  color: #8ea696;
-  box-shadow: inset 0 0 0 1px #ffffff24;
+.live:hover .take {
+  background: #e2b65f3d;
+  box-shadow: inset 0 0 0 1px var(--brass);
 }
 .live:hover::before,
-.best::before {
+.picking::before {
   content: '';
   position: absolute;
   inset: 0 -12px;
@@ -453,13 +443,8 @@ h3 {
   background: #ffffff0a;
   pointer-events: none;
 }
-.best::before {
+.picking::before {
   background: linear-gradient(90deg, #e2b65f2b, #e2b65f0d);
-}
-.best .take {
-  background: var(--brass);
-  color: var(--brass-ink);
-  font-weight: 600;
 }
 .foot {
   border-top: 1px solid var(--brass-rule);
@@ -790,6 +775,11 @@ h3 {
   .act {
     padding: 0 0 0 4px;
   }
+  .die-label {
+    padding: 0 5px;
+    font-size: 13px;
+    line-height: 18px;
+  }
   .scorecard {
     padding: 10px 18px 8px;
   }
@@ -921,13 +911,9 @@ h3 {
     line-height: 28px;
   }
   .die-label {
+    padding: 0 6px;
     font-size: 13px;
-  }
-  .die-label b {
-    min-width: 20px;
-    height: 20px;
     line-height: 20px;
-    font-size: 13px;
   }
 
   /* One or two players fit in two columns, so nothing needs scrolling. */

@@ -5,6 +5,7 @@ export interface Sounds {
   setVolume(volume: number, muted: boolean): void;
   knock(strength: number): void;
   hold(on: boolean): void;
+  /** A score is written on the card: a pencil, then a chime. */
   score(points: number): void;
   ivory(): void;
   finish(): void;
@@ -35,8 +36,10 @@ export function createSounds(): Sounds {
     oscillator.stop(at + seconds);
   }
 
-  function tap(frequency: number, seconds: number, volume: number) {
+  /** A short piece of filtered noise. `attack` is how long it takes to reach full volume. */
+  function tap(frequency: number, seconds: number, volume: number, after = 0, attack = 0) {
     if (!context || !output || !noise || level === 0) return;
+    const at = context.currentTime + after;
     const source = context.createBufferSource();
     const filter = context.createBiquadFilter();
     const gain = context.createGain();
@@ -44,10 +47,24 @@ export function createSounds(): Sounds {
     filter.type = 'bandpass';
     filter.frequency.value = frequency;
     filter.Q.value = 1.4;
-    gain.gain.setValueAtTime(volume, context.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + seconds);
+    if (attack > 0) {
+      gain.gain.setValueAtTime(0, at);
+      gain.gain.linearRampToValueAtTime(volume, at + attack);
+    } else gain.gain.setValueAtTime(volume, at);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + seconds);
     source.connect(filter).connect(gain).connect(output);
-    source.start(0, Math.random() * 0.5, seconds);
+    source.start(at, Math.random() * 0.5, seconds);
+  }
+
+  /** Three quick strokes of a pencil on paper, about as long as writing a number. */
+  function pencil() {
+    for (const [after, seconds, frequency] of [
+      [0, 0.1, 3400],
+      [0.1, 0.08, 4300],
+      [0.19, 0.13, 3700],
+    ] as const) {
+      tap(frequency * (0.92 + Math.random() * 0.16), seconds, 0.3, after, seconds * 0.4);
+    }
   }
 
   return {
@@ -83,8 +100,9 @@ export function createSounds(): Sounds {
       tone(on ? 240 : 320, 0, 0.07, 0.25);
     },
     score(points) {
-      tone(points > 0 ? 523 : 196, 0, 0.16, 0.16, 'triangle');
-      if (points > 0) tone(784, 0.07, 0.22, 0.14, 'triangle');
+      pencil();
+      tone(points > 0 ? 523 : 196, 0.3, 0.16, 0.16, 'triangle');
+      if (points > 0) tone(784, 0.37, 0.22, 0.14, 'triangle');
     },
     ivory() {
       [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.09, 0.6, 0.16, 'triangle'));

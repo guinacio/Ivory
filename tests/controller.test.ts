@@ -1,11 +1,11 @@
 import { signal } from '@preact/signals';
 import { describe, expect, it, vi } from 'vitest';
-import { createController, previewScores } from '../src/app/controller.ts';
+import { createController } from '../src/app/controller.ts';
 import type { Sounds } from '../src/audio/sounds.ts';
 import type { DiceStage, DiceView } from '../src/dice3d/types.ts';
-import { cardTotal, openCategories, type GameState, type Player } from '../src/engine/index.ts';
+import { cardTotal, openCategories, type Player } from '../src/engine/index.ts';
 import type { Store } from '../src/storage/index.ts';
-import { CPU, HUMAN, SEED, memoryStore, start, withDice } from './helpers.ts';
+import { CPU, HUMAN, SEED, memoryStore } from './helpers.ts';
 
 function setup({ store = memoryStore() as Store, instant = true } = {}) {
   const sounds = Object.fromEntries(
@@ -210,6 +210,23 @@ describe('when things go away', () => {
   });
 });
 
+describe('the sound of a score being written', () => {
+  it('plays once for each score, of the person and of the computer, and not on loading', async () => {
+    const { controller, sounds, store } = setup();
+    controller.start([HUMAN, CPU]);
+    await playHuman(controller);
+    await until(() => controller.canAct.value);
+    const written = controller.game.value!.cards.map((card) => cardTotal(card));
+    expect(vi.mocked(sounds.score).mock.calls).toEqual(written.map((points) => [points]));
+
+    const again = setup({ store });
+    again.controller.resume();
+    again.controller.changeSettings({ muted: true });
+    expect(again.controller.game.value!.round).toBe(2);
+    expect(again.sounds.score).not.toHaveBeenCalled();
+  });
+});
+
 describe('pass and play', () => {
   it('saves every score and says who is next', async () => {
     const { controller } = setup();
@@ -218,13 +235,5 @@ describe('pass and play', () => {
     expect(controller.message.value).toMatch(/^Ana scored .* in Ones\. Léo is next\.$/);
     for (let i = 0; i < 25; i++) await playHuman(controller);
     expect(controller.scores.value.map((s) => s.name).sort()).toEqual(['Ana', 'Léo']);
-  });
-});
-
-describe('preview', () => {
-  it('shows what each open category pays and picks out the highest', () => {
-    const { values, best } = previewScores(withDice(start(), [5, 2, 5, 5, 2]) as GameState);
-    expect(values).toMatchObject({ twos: 4, fives: 15, threeOfAKind: 19, fullHouse: 25, ivory: 0, chance: 19 });
-    expect(best).toBe('fullHouse');
   });
 });

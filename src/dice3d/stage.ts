@@ -23,6 +23,7 @@ import { CLUB } from '../theme/club.ts';
 import { dieGeometry, trayGeometry } from './geometry.ts';
 import { TRAY, loosePose, scatter, trayPose, type LoosePlace } from './layout.ts';
 import { clothTexture, dieTextures, woodTexture } from './materials.ts';
+import { trayOrder } from './order.ts';
 import type { Pose } from './pose.ts';
 import { planThrow } from './throw.ts';
 import type { DiceStage, DiceView, DieAnchor, Rect, StageEvents } from './types.ts';
@@ -180,9 +181,11 @@ export function createStage(canvas: HTMLCanvasElement, events: StageEvents): Dic
   /** Works out where every die belongs, without moving anything. */
   function plan(view: DiceView | null) {
     if (view) shown = view.dice;
-    resting = shown.map((value, die) =>
-      !view || view.holds[die] ? trayPose(value, die) : loosePose(value, places[die]!),
-    );
+    const inTray = trayOrder(shown, view?.holds);
+    resting = shown.map((value, die) => {
+      const place = inTray.indexOf(die);
+      return place >= 0 ? trayPose(value, place) : loosePose(value, places[die]!);
+    });
   }
 
   function fadeTo(moving: number[]): Promise<void> {
