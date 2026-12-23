@@ -1,4 +1,4 @@
-import { useEffect } from 'preact/hooks';
+import { useLayoutEffect } from 'preact/hooks';
 import type { Controller } from '../app/controller.ts';
 import { openDialog } from './context.ts';
 
@@ -7,7 +7,8 @@ import { openDialog } from './context.ts';
  * Space on a focused button presses that button, as it does everywhere else.
  */
 export function useGameKeys(controller: Controller) {
-  useEffect(() => {
+  // Before the first paint, so a key pressed as soon as the game shows is not lost.
+  useLayoutEffect(() => {
     const busy = (event: KeyboardEvent) =>
       openDialog.value !== null ||
       document.querySelector('dialog[open]') !== null ||
