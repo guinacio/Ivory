@@ -3,7 +3,7 @@ import type { Controller } from '../app/controller.ts';
 import { openDialog } from './context.ts';
 
 /**
- * Space rolls, 1 to 5 hold, arrows move through the open scores, Enter takes one.
+ * Space rolls, 1 to 5 hold a die counted from the left, arrows move through the open scores, Enter takes one.
  * Space on a focused button presses that button, as it does everywhere else.
  */
 export function useGameKeys(controller: Controller) {
@@ -24,7 +24,8 @@ export function useGameKeys(controller: Controller) {
         event.preventDefault();
         if (!event.repeat) controller.roll();
       } else if (/^[1-5]$/.test(event.key)) {
-        if (!event.repeat) controller.toggleHold(Number(event.key) - 1);
+        // The buttons are in screen order.
+        if (!event.repeat) document.querySelectorAll<HTMLButtonElement>('.die')[Number(event.key) - 1]?.click();
       } else if (event.key.startsWith('Arrow')) {
         const open = [...document.querySelectorAll<HTMLButtonElement>('.take')];
         if (open.length === 0) return;

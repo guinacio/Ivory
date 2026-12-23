@@ -63,7 +63,7 @@ function Rules() {
         <dt>Space</dt>
         <dd>Roll, or press the button you moved to</dd>
         <dt>1 to 5</dt>
-        <dd>Hold or release a die</dd>
+        <dd>Hold or release a die, counted from the left</dd>
         <dt>Arrows, Enter</dt>
         <dd>Move through the open scores, take one</dd>
         <dt>M</dt>

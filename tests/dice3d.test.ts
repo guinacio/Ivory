@@ -1,11 +1,12 @@
 import { Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { LOOSE_SLOTS, SLOT_JITTER, TRAY, scatter, trayPose } from '../src/dice3d/layout.ts';
+import { trayOrder } from '../src/dice3d/order.ts';
 import { dieGeometry } from '../src/dice3d/geometry.ts';
 import { paintDie, pipCentres } from '../src/dice3d/materials.ts';
 import { SIDES, readTop, restHeight, restingRotation } from '../src/dice3d/pose.ts';
 import { closestApproach, planThrow } from '../src/dice3d/throw.ts';
-import { randomSource, type Face } from '../src/engine/index.ts';
+import { randomSource, type Dice, type Face, type Holds } from '../src/engine/index.ts';
 
 const FACES: Face[] = [1, 2, 3, 4, 5, 6];
 const pose = () => ({ position: new Vector3(), rotation: new Quaternion() });
@@ -77,6 +78,19 @@ describe('places', () => {
     for (let i = 0; i < 5; i++) {
       expect(Math.abs(trayPose(1, i).position.x) + 0.55).toBeLessThan(TRAY.innerX);
       if (i) expect(trayPose(1, i).position.x - trayPose(1, i - 1).position.x).toBeGreaterThan(1.05);
+    }
+  });
+
+  it('sort the dice in the tray by value, and pack the held ones from the left', () => {
+    const dice: Dice = [6, 1, 4, 3, 3];
+    expect(trayOrder(dice)).toEqual([1, 3, 4, 2, 0]);
+    expect(trayOrder(dice, [true, false, true, false, true])).toEqual([4, 2, 0]);
+    expect(trayOrder(dice, [false, false, false, false, false])).toEqual([]);
+    expect(dice).toEqual([6, 1, 4, 3, 3]);
+    for (let bits = 0; bits < 32; bits++) {
+      const holds = dice.map((_, i) => (bits & (1 << i)) !== 0) as unknown as Holds;
+      const values = trayOrder(dice, holds).map((die) => dice[die]!);
+      expect(values).toEqual(dice.filter((_, i) => holds[i]).sort());
     }
   });
 });

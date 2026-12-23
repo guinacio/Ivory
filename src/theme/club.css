@@ -250,26 +250,14 @@ h3 {
 .die-label {
   position: absolute;
   transform: translate(-50%, -50%);
-  white-space: nowrap;
-  font-size: 16px;
-  color: #dfe8d8;
-  text-shadow: 0 1px 4px #000c;
-  animation: appear 0.15s;
-}
-.die-label b {
-  display: inline-block;
-  min-width: 24px;
-  height: 24px;
-  line-height: 24px;
+  padding: 0 8px;
   border-radius: 5px;
-  background: #04130dcc;
   font-size: 15px;
   font-weight: 600;
-}
-.held .die-label b {
-  background: var(--brass);
+  line-height: 24px;
   color: var(--brass-ink);
-  text-shadow: none;
+  background: var(--brass);
+  animation: appear 0.15s;
 }
 @keyframes appear {
   from {
@@ -787,6 +775,11 @@ h3 {
   .act {
     padding: 0 0 0 4px;
   }
+  .die-label {
+    padding: 0 5px;
+    font-size: 13px;
+    line-height: 18px;
+  }
   .scorecard {
     padding: 10px 18px 8px;
   }
@@ -918,13 +911,9 @@ h3 {
     line-height: 28px;
   }
   .die-label {
+    padding: 0 6px;
     font-size: 13px;
-  }
-  .die-label b {
-    min-width: 20px;
-    height: 20px;
     line-height: 20px;
-    font-size: 13px;
   }
 
   /* One or two players fit in two columns, so nothing needs scrolling. */

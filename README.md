@@ -36,7 +36,7 @@ There are no bonuses. The most you can score is 340.
 | Key | Action |
 |---|---|
 | Space | Roll, or press the button you moved to |
-| 1 to 5 | Hold or release a die |
+| 1 to 5 | Hold or release a die, counted from the left |
 | Arrows, then Enter | Move through the open scores and take one |
 | M | Sound on or off |
 | ? | Rules |

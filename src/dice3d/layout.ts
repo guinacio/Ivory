@@ -44,11 +44,11 @@ export function loosePose(value: Face, place: LoosePlace): Pose {
 
 const TRAY_YAW = [0.03, -0.03, 0.02, -0.035, 0.03];
 
-/** Every die has its own place in the tray, so held dice stay in number order. */
-export function trayPose(value: Face, die: number): Pose {
-  const rotation = restingRotation(value, TRAY_YAW[die]!);
+/** The tray has five places, counted from the left. `trayOrder` says which die goes where. */
+export function trayPose(value: Face, place: number): Pose {
+  const rotation = restingRotation(value, TRAY_YAW[place]!);
   return {
-    position: new Vector3((die - 2) * TRAY.pitch, TRAY.floor + restHeight(rotation), TRAY.z),
+    position: new Vector3((place - 2) * TRAY.pitch, TRAY.floor + restHeight(rotation), TRAY.z),
     rotation,
   };
 }
