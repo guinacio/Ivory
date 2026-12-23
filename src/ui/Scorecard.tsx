@@ -1,5 +1,4 @@
-import { previewScores } from '../app/controller.ts';
-import { CATEGORY_NAMES, CATEGORY_NOTES, points } from '../app/words.ts';
+import { CATEGORY_NAMES, CATEGORY_NOTES } from '../app/words.ts';
 import { CATEGORIES, cardTotal, type GameState } from '../engine/index.ts';
 import { useServices } from './context.ts';
 
@@ -12,7 +11,6 @@ function viewer(game: GameState): number {
 export function Scorecard({ game }: { game: GameState }) {
   const { controller } = useServices();
   const acting = controller.canAct.value && game.dice !== null;
-  const { values, best } = acting ? previewScores(game) : { values: {}, best: null };
   const me = viewer(game);
   const picking = controller.picking.value;
   const ownBest = controller.scores.value[0]?.score;
@@ -38,12 +36,11 @@ export function Scorecard({ game }: { game: GameState }) {
         {CATEGORIES.map((category) => {
           const mine = game.cards[me]![category];
           const note = CATEGORY_NOTES[category];
-          const lit = category === best || category === picking;
           return (
             <div
               role="row"
               key={category}
-              class={`row ${mine === null ? 'open' : 'done'} ${lit ? 'best' : ''} ${acting && mine === null ? 'live' : ''}`}
+              class={`row ${mine === null ? 'open' : 'done'} ${category === picking ? 'picking' : ''} ${acting && mine === null ? 'live' : ''}`}
               data-category={category}
             >
               <div role="rowheader" class="category">
@@ -52,19 +49,16 @@ export function Scorecard({ game }: { game: GameState }) {
               </div>
               {game.players.map((_, i) => {
                 const scored = game.cards[i]![category];
-                const preview = i === game.current ? values[category] : undefined;
                 const latest = controller.lastScored.value[i] === category;
                 return (
                   <div role="cell" key={i} class={`value ${i === me ? 'mine' : ''} ${latest ? 'latest' : ''}`}>
-                    {preview !== undefined ? (
+                    {acting && i === game.current && scored === null ? (
                       <button
                         type="button"
-                        class={`take ${preview === 0 ? 'zero' : ''}`}
-                        aria-label={`Score ${points(preview)} in ${CATEGORY_NAMES[category]}`}
+                        class="take"
+                        aria-label={`Score in ${CATEGORY_NAMES[category]}`}
                         onClick={() => controller.score(category)}
-                      >
-                        {preview}
-                      </button>
+                      />
                     ) : (
                       scored
                     )}
@@ -76,7 +70,7 @@ export function Scorecard({ game }: { game: GameState }) {
         })}
       </div>
       <p class="foot">
-        <span>{acting ? 'Outlined scores are open to you' : ''}</span>
+        <span>{acting ? 'Outlined boxes are open to you' : ''}</span>
         {ownBest !== undefined && <span>Your best {ownBest}</span>}
       </p>
     </section>

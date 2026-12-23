@@ -432,21 +432,20 @@ h3 {
   height: 36px;
   padding: 0;
   border-radius: 6px;
-  color: var(--brass-light);
-  box-shadow: inset 0 0 0 1px #e2b65f80;
-  font-variant-numeric: inherit;
+  background: #e2b65f14;
+  box-shadow: inset 0 0 0 1px #e2b65f99;
 }
 .take::after {
   content: '';
   position: absolute;
   inset: 0 -12px;
 }
-.take.zero {
-  color: #8ea696;
-  box-shadow: inset 0 0 0 1px #ffffff24;
+.live:hover .take {
+  background: #e2b65f3d;
+  box-shadow: inset 0 0 0 1px var(--brass);
 }
 .live:hover::before,
-.best::before {
+.picking::before {
   content: '';
   position: absolute;
   inset: 0 -12px;
@@ -454,13 +453,8 @@ h3 {
   background: #ffffff0a;
   pointer-events: none;
 }
-.best::before {
+.picking::before {
   background: linear-gradient(90deg, #e2b65f2b, #e2b65f0d);
-}
-.best .take {
-  background: var(--brass);
-  color: var(--brass-ink);
-  font-weight: 600;
 }
 .foot {
   border-top: 1px solid var(--brass-rule);

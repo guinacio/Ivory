@@ -31,8 +31,7 @@ export function useGameKeys(controller: Controller) {
         event.preventDefault();
         const at = open.indexOf(document.activeElement as HTMLButtonElement);
         const step = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1;
-        const best = open.findIndex((button) => button.closest('.best'));
-        const next = at < 0 ? Math.max(best, 0) : (at + step + open.length) % open.length;
+        const next = at < 0 ? 0 : (at + step + open.length) % open.length;
         open[next]!.focus();
       } else if (event.key.toLowerCase() === 'm') {
         controller.changeSettings({ muted: !controller.settings.value.muted });

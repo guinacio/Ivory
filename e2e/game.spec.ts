@@ -4,7 +4,7 @@ import type { GameState } from '../src/engine/index.ts';
 import { ROUND_EIGHT, openMoment } from './moment.ts';
 
 const dice = (page: Page) => page.getByRole('button', { name: /^Die \d/ });
-const openScores = (page: Page) => page.getByRole('button', { name: /^Score \d+ points? in/ });
+const openScores = (page: Page) => page.getByRole('button', { name: /^Score in / });
 const roll = (page: Page) => page.getByRole('button', { name: /^Roll/ });
 const values = (page: Page) => dice(page).evaluateAll((all) => all.map((die) => die.getAttribute('aria-label')));
 
@@ -75,12 +75,40 @@ test('a full game against the computer', async ({ page }) => {
 
 test('the computer plays its turn in the open', async ({ page }) => {
   await openMoment(page);
-  await page.getByRole('button', { name: 'Score 25 points in Full house' }).click();
+  await page.getByRole('button', { name: 'Score in Full house' }).click();
   await expect(page.getByText("computer's turn")).toBeVisible();
   await expect(openScores(page)).toHaveCount(0);
   await expect(page.getByRole('status')).toHaveText(/^Computer rolled .* 3 rolls left\.$/, { timeout: 15_000 });
   await expect(page.getByText('Round 9 of 13, your turn')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole('status')).toHaveText(/^Computer scored/);
+});
+
+test('the card shows a number only once it is scored', async ({ browser }) => {
+  const context = await browser.newContext({ hasTouch: true, serviceWorkers: 'block' });
+  const page = await context.newPage();
+  await openMoment(page, { ...ROUND_EIGHT, players: [ROUND_EIGHT.players[0]!], cards: [ROUND_EIGHT.cards[0]!] });
+  await expect(openScores(page)).toHaveCount(6);
+  for (const [category, name] of [
+    ['twos', 'Twos'],
+    ['fives', 'Fives'],
+    ['threeOfAKind', 'Three of a kind'],
+    ['fullHouse', 'Full house'],
+    ['ivory', 'Ivory'],
+    ['chance', 'Chance'],
+  ]) {
+    const row = page.locator(`[data-category=${category}]`);
+    await expect(row.getByRole('cell')).toHaveText('');
+    await expect(row.getByRole('button')).toHaveAccessibleName(`Score in ${name}`);
+    await expect(row.getByRole('button')).toHaveAccessibleDescription('');
+    // No row stands out as the one to take.
+    await expect(row).toHaveClass(/^row open\s+live$/);
+  }
+  // A row that pays nothing can be taken too, here by touch and on its name.
+  const ivory = page.locator('[data-category=ivory]');
+  await ivory.tap({ position: { x: 10, y: 20 } });
+  await expect(ivory.getByRole('cell')).toHaveText('0');
+  await expect(page.getByText('Round 9 of 13')).toBeVisible();
+  await context.close();
 });
 
 test('pass and play names each player', async ({ page }) => {
