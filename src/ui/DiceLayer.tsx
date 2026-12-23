@@ -1,3 +1,4 @@
+import type { Rect } from '../dice3d/types.ts';
 import type { Face, GameState } from '../engine/index.ts';
 import { FACE_NAMES } from '../app/words.ts';
 import { useServices } from './context.ts';
@@ -10,6 +11,14 @@ const PIPS: Record<Face, [number, number][]> = {
   5: [[27, 27], [73, 27], [50, 50], [27, 73], [73, 73]],
   6: [[27, 25], [27, 50], [27, 75], [73, 25], [73, 50], [73, 75]],
 };
+
+const px = (value: number) => `${value.toFixed(1)}px`;
+
+/** On small screens a die is drawn smaller than a fingertip, so its button is made taller. */
+function touchable(box: Rect): Rect {
+  const extra = Math.max(0, 44 - box.height);
+  return { ...box, y: box.y - extra / 2, height: box.height + extra };
+}
 
 function FlatDie({ face }: { face: Face | null }) {
   return (
@@ -35,8 +44,8 @@ export function DiceLayer({ game }: { game: GameState }) {
         const held = !hidden && game.holds[die]!;
         const anchor = anchors[die];
         if (!flat && !anchor) return null;
-        const label = `Die ${die + 1}, ${face ? FACE_NAMES[face] : 'not rolled'}${held ? ', held' : ''}`;
-        const box = anchor?.box;
+        const label = `Die ${die + 1}${held ? ' held' : ''}, ${face ? FACE_NAMES[face] : 'not rolled'}`;
+        const box = anchor && touchable(anchor.box);
         return (
           <button
             key={die}
@@ -46,7 +55,9 @@ export function DiceLayer({ game }: { game: GameState }) {
             aria-disabled={!enabled}
             onClick={() => controller.toggleHold(die)}
             style={
-              flat || !box ? undefined : { left: box.x, top: box.y, width: box.width, height: box.height }
+              flat || !box
+                ? undefined
+                : { left: px(box.x), top: px(box.y), width: px(box.width), height: px(box.height) }
             }
           >
             {flat && <FlatDie face={face} />}
@@ -57,7 +68,7 @@ export function DiceLayer({ game }: { game: GameState }) {
                 style={
                   flat || !anchor
                     ? undefined
-                    : { left: anchor.labelX - anchor.box.x, top: anchor.labelY - anchor.box.y }
+                    : { left: px(anchor.labelX - box!.x), top: px(anchor.labelY - box!.y) }
                 }
               >
                 <b>{die + 1}</b>

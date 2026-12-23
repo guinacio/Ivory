@@ -20,7 +20,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches
       .open(CACHE)
-      .then((cache) => cache.match(wanted))
+      .then((cache) => cache.match(wanted, { ignoreVary: true }))
       .then((found) => found ?? fetch(event.request)),
   );
 });

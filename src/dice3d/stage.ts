@@ -8,7 +8,7 @@ import {
   MeshBasicMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
-  PCFSoftShadowMap,
+  PCFShadowMap,
   PMREMGenerator,
   PerspectiveCamera,
   PlaneGeometry,
@@ -49,7 +49,7 @@ export function createStage(canvas: HTMLCanvasElement, events: StageEvents): Dic
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = CLUB.light.exposure;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFSoftShadowMap;
+  renderer.shadowMap.type = PCFShadowMap;
 
   const scene = new Scene();
   scene.background = new Color(0x03100b);
@@ -65,14 +65,14 @@ export function createStage(canvas: HTMLCanvasElement, events: StageEvents): Dic
   lamp.shadow.mapSize.set(2048, 2048);
   lamp.shadow.camera.near = 4;
   lamp.shadow.camera.far = 20;
-  lamp.shadow.radius = 5;
+  lamp.shadow.radius = 6;
   lamp.shadow.bias = -0.0004;
   lamp.shadow.normalBias = 0.02;
   scene.add(lamp, lamp.target);
   scene.add(new HemisphereLight(CLUB.light.sky, CLUB.light.ground, CLUB.light.skyPower));
   const reflections = roomReflections(renderer);
   scene.environment = reflections.texture;
-  scene.environmentIntensity = 0.35;
+  scene.environmentIntensity = 0.22;
 
   const cloth = clothTexture();
   cloth.repeat.set(9, 9);
@@ -86,7 +86,7 @@ export function createStage(canvas: HTMLCanvasElement, events: StageEvents): Dic
   const wood = woodTexture();
   wood.repeat.set(0.13, 0.28);
   wood.offset.set(0.5, 0.5);
-  const tray = new Mesh(trayGeometry(), new MeshPhysicalMaterial({ map: wood, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.3 }));
+  const tray = new Mesh(trayGeometry(), new MeshPhysicalMaterial({ map: wood, roughness: 0.42, clearcoat: 0.15, clearcoatRoughness: 0.3 }));
   tray.position.z = TRAY.z;
   tray.castShadow = tray.receiveShadow = true;
   const felt = new Mesh(
@@ -104,8 +104,7 @@ export function createStage(canvas: HTMLCanvasElement, events: StageEvents): Dic
     const material = new MeshPhysicalMaterial({
       ...textures,
       roughness: CLUB.die.roughness,
-      clearcoat: CLUB.die.clearcoat,
-      clearcoatRoughness: 0.18,
+      specularIntensity: 0.6,
       emissive: CLUB.die.glow,
       emissiveMap: textures.map,
       emissiveIntensity: 0.35,
@@ -292,7 +291,7 @@ export function createStage(canvas: HTMLCanvasElement, events: StageEvents): Dic
           (item.material as MeshStandardMaterial).dispose();
         }
       });
-      [cloth, wood, textures.map, textures.normalMap].forEach((texture) => texture.dispose());
+      [cloth, wood, ...Object.values(textures)].forEach((texture) => texture.dispose());
       lamp.shadow.map?.dispose();
       reflections.dispose();
       renderer.dispose();
@@ -300,12 +299,15 @@ export function createStage(canvas: HTMLCanvasElement, events: StageEvents): Dic
   };
 }
 
-/** A dark room with one bright panel, so the dice have something to reflect. */
+/**
+ * A dark room with one bright panel, so the dice have something to reflect.
+ * The panel is low on the left, where the top of a resting die does not mirror it.
+ */
 function roomReflections(renderer: WebGLRenderer) {
   const room = new Scene();
   const walls = new Mesh(new BoxGeometry(20, 20, 20), new MeshBasicMaterial({ color: 0x2a2b27, side: BackSide }));
   const panel = new Mesh(new PlaneGeometry(7, 4), new MeshBasicMaterial({ color: new Color(14, 12, 9) }));
-  panel.position.set(-3.6, 8.6, -2.8);
+  panel.position.set(-8, 8, -0.5);
   panel.lookAt(0, 0, 0);
   room.add(walls, panel);
   const generator = new PMREMGenerator(renderer);
@@ -320,8 +322,8 @@ function roomReflections(renderer: WebGLRenderer) {
 
 /** Corners of the space the dice use when at rest, with room for the labels in front of the tray. */
 const PLAY_SPACE = [-1, 1].flatMap((side) => [
-  new Vector3(side * 3.05, 0, -2.5),
-  new Vector3(side * 2.9, 1, -2.1),
+  new Vector3(side * 2.95, 0, -2.75),
+  new Vector3(side * 2.6, 1, -2.8),
   new Vector3(side * (TRAY.innerX + TRAY.rim), 0, TRAY.z + TRAY.innerZ + TRAY.rim + 0.42),
 ]);
 
@@ -364,7 +366,7 @@ function anchorFor(camera: PerspectiveCamera, pose: Pose, size: { width: number;
   const label = project(
     inTray
       ? new Vector3(pose.position.x, 0, TRAY.z + TRAY.innerZ + TRAY.rim + 0.2)
-      : new Vector3(pose.position.x, 0, pose.position.z + 0.95),
+      : new Vector3(pose.position.x, 0, pose.position.z + 0.86),
   );
   return {
     box: {

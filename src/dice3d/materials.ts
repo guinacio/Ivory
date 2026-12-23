@@ -34,13 +34,14 @@ export function pipCentres(value: Face): readonly (readonly [number, number])[] 
   return pips;
 }
 
-/** Colour and surface direction for all six sides, in a three by two grid. */
-export function paintDie(tile: number): { width: number; height: number; colour: Uint8Array; normal: Uint8Array } {
+/** Colour, surface direction and roughness for all six sides, in a three by two grid. */
+export function paintDie(tile: number): { width: number; height: number; colour: Uint8Array; normal: Uint8Array; gloss: Uint8Array } {
   const width = tile * ATLAS_COLUMNS;
   const height = tile * ATLAS_ROWS;
   const colour = new Uint8Array(width * height * 4);
   const normal = new Uint8Array(width * height * 4);
-  const { dark, light, pip, pipRadius, pipBall } = CLUB.die;
+  const gloss = new Uint8Array(width * height * 4);
+  const { dark, light, pip, pipRadius, pipBall, pipRoughness, roughness } = CLUB.die;
   const edge = 1.2 / tile;
 
   SIDES.forEach((side, index) => {
@@ -61,6 +62,7 @@ export function paintDie(tile: number): { width: number; height: number; colour:
 
         let slopeA = 0;
         let slopeB = 0;
+        let rough = 1;
         for (const [pa, pb] of pips) {
           const da = a - pa;
           const db = b - pb;
@@ -68,6 +70,7 @@ export function paintDie(tile: number): { width: number; height: number; colour:
           if (distance > pipRadius + edge) continue;
           const inside = smoothstep(pipRadius + edge, pipRadius - edge, distance);
           shade = mix(shade, pip, inside);
+          rough = 1 + (pipRoughness / roughness - 1) * inside;
           const steep = inside / Math.sqrt(pipBall ** 2 - Math.min(distance, pipRadius) ** 2);
           slopeA = da * steep;
           slopeB = db * steep;
@@ -79,11 +82,13 @@ export function paintDie(tile: number): { width: number; height: number; colour:
         normal[i] = Math.round((-slopeA / length) * 127.5 + 127.5);
         normal[i + 1] = Math.round((-slopeB / length) * 127.5 + 127.5);
         normal[i + 2] = Math.round((1 / length) * 127.5 + 127.5);
-        colour[i + 3] = normal[i + 3] = 255;
+        // Three.js reads roughness from the green channel.
+        gloss[i + 1] = Math.round(rough * 255);
+        colour[i + 3] = normal[i + 3] = gloss[i + 3] = 255;
       }
     }
   });
-  return { width, height, colour, normal };
+  return { width, height, colour, normal, gloss };
 }
 
 function texture(data: Uint8Array, width: number, height: number, isColour: boolean): DataTexture {
@@ -97,9 +102,13 @@ function texture(data: Uint8Array, width: number, height: number, isColour: bool
   return made;
 }
 
-export function dieTextures(): { map: Texture; normalMap: Texture } {
-  const { width, height, colour, normal } = paintDie(320);
-  return { map: texture(colour, width, height, true), normalMap: texture(normal, width, height, false) };
+export function dieTextures(): Record<'map' | 'normalMap' | 'roughnessMap', Texture> {
+  const { width, height, colour, normal, gloss } = paintDie(320);
+  return {
+    map: texture(colour, width, height, true),
+    normalMap: texture(normal, width, height, false),
+    roughnessMap: texture(gloss, width, height, false),
+  };
 }
 
 function tiled(size: number, paint: (x: number, y: number) => readonly number[]): DataTexture {
@@ -132,7 +141,7 @@ export function woodTexture(): Texture {
     const wander = noise(x * 5, y * 4, 5, 4) * 1.7;
     const rings = noise(x * 3 + wander, y * 22 + wander * 1.4, 0, 22);
     const pores = noise(x * 24, y * 256, 24, 256);
-    return mix(CLUB.wood.dark, CLUB.wood.light, smoothstep(0.2, 0.8, rings)).map(
+    return mix(CLUB.wood.dark, CLUB.wood.light, smoothstep(0.25, 0.7, rings)).map(
       (c) => c * (0.7 + 0.45 * pores),
     );
   });

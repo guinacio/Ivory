@@ -32,6 +32,7 @@ export function GameScreen({ game }: { game: GameState }) {
 
   let label = `Roll ${loose === 1 ? '1 die' : `${loose} dice`}`;
   if (computer) label = 'Finish its turn';
+  else if (controller.rolling.value) label = 'Rolling';
   else if (left === 0) label = 'Choose a score';
   else if (loose === 0) label = 'All dice held';
 
@@ -57,9 +58,10 @@ export function GameScreen({ game }: { game: GameState }) {
       </header>
       <Felt />
       <DiceLayer game={game} />
-      <div class="act">
+      <div class="act" style={over ? { visibility: 'hidden' } : undefined}>
         <div class="left">
-          <strong>{left === 1 ? '1 roll left' : `${left} rolls left`}</strong> of {ROLLS_PER_TURN}
+          <strong>{left === 0 ? 'No rolls left' : left === 1 ? '1 roll left' : `${left} rolls left`}</strong>
+          {left > 0 && ` of ${ROLLS_PER_TURN}`}
           <div class="marks" aria-hidden="true">
             {Array.from({ length: ROLLS_PER_TURN }, (_, i) => (
               <i key={i} class={i >= game.rollsUsed ? 'on' : ''} />

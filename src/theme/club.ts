@@ -9,19 +9,19 @@ export type Linear = readonly [number, number, number];
 
 export const CLUB = {
   die: {
-    dark: [0.71, 0.55, 0.33] as Linear,
-    light: [0.88, 0.78, 0.58] as Linear,
+    dark: [0.8, 0.65, 0.41] as Linear,
+    light: [0.93, 0.83, 0.61] as Linear,
     pip: [0.026, 0.017, 0.012] as Linear,
     pipRadius: 0.088,
     /** Radius of the ball that cuts the pip. Smaller is deeper. */
     pipBall: 0.13,
     pipSpread: 0.245,
-    roughness: 0.34,
-    clearcoat: 0.5,
+    roughness: 0.5,
+    pipRoughness: 0.16,
     glow: 0x4a2a10,
   },
-  cloth: { dark: [0.004, 0.046, 0.029] as Linear, light: [0.011, 0.098, 0.063] as Linear },
-  wood: { dark: [0.085, 0.03, 0.012] as Linear, light: [0.34, 0.145, 0.05] as Linear },
+  cloth: { dark: [0.001, 0.05, 0.028] as Linear, light: [0.003, 0.098, 0.057] as Linear },
+  wood: { dark: [0.075, 0.02, 0.006] as Linear, light: [0.46, 0.17, 0.045] as Linear },
   felt: 0x5c1a20,
   light: {
     lamp: 0xffe9c9,

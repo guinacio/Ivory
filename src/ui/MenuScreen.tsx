@@ -1,7 +1,8 @@
 import { useState } from 'preact/hooks';
 import { MAX_NAME_LENGTH, MAX_PLAYERS, ROUNDS, type Level, type Player } from '../engine/index.ts';
-import { cleanName } from '../storage/index.ts';
+import { cleanName, withLegacy } from '../storage/index.ts';
 import { Felt } from './Felt.tsx';
+import { ScoreTable } from './ScoreTable.tsx';
 import { openDialog, useServices } from './context.ts';
 
 type Mode = 'solo' | 'computer' | 'together';
@@ -125,6 +126,9 @@ export function MenuScreen() {
           Start
         </button>
         {saved && <p class="note">Starting replaces the saved game.</p>}
+        <section class="top-scores" aria-label="Best scores">
+          <ScoreTable scores={withLegacy(controller.scores.value).slice(0, 3)} />
+        </section>
         <nav class="links" aria-label="More">
           <button type="button" class="plain" onClick={() => (openDialog.value = 'scores')}>
             High scores
