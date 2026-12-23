@@ -277,6 +277,43 @@ for (const [name, viewport] of Object.entries({
   });
 }
 
+const FOUR_PLAYERS: GameState = {
+  ...ROUND_EIGHT,
+  players: ['Ana', 'Léo', 'Bia', 'Rui'].map((name) => ({ kind: 'human', name })),
+  cards: [0, 1, 1, 1].map((i) => ROUND_EIGHT.cards[i]!),
+};
+
+for (const [name, viewport, game] of [
+  ['1280x800', { width: 1280, height: 800 }, ROUND_EIGHT],
+  ['1280x800 with four players', { width: 1280, height: 800 }, FOUR_PLAYERS],
+  ['1280x720', { width: 1280, height: 720 }, ROUND_EIGHT],
+  ['1366x768', { width: 1366, height: 768 }, ROUND_EIGHT],
+  ['1024x768', { width: 1024, height: 768 }, ROUND_EIGHT],
+  ['1440x900', { width: 1440, height: 900 }, ROUND_EIGHT],
+  ['1920x1080', { width: 1920, height: 1080 }, ROUND_EIGHT],
+  ['phone', { width: 390, height: 844 }, ROUND_EIGHT],
+] as const) {
+  test(`the whole scorecard shows without scrolling: ${name}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await openMoment(page, game);
+    await expect(page.locator('.take')).toHaveCount(6);
+    const card = page.locator('.scorecard');
+    const { content, visible } = await card.evaluate((el) => ({ content: el.scrollHeight, visible: el.clientHeight }));
+    expect(content).toBeLessThanOrEqual(visible);
+    const frame = (await card.boundingBox())!;
+    const rows = card.getByRole('row');
+    await expect(rows).toHaveCount(14); // The totals and 13 categories.
+    for (const row of await rows.all()) {
+      const box = (await row.boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(frame.y);
+      expect(box.y + box.height).toBeLessThanOrEqual(Math.min(frame.y + frame.height, viewport.height));
+      // Nothing spills out of a row onto the next one.
+      const label = (await row.locator('> :first-child').boundingBox())!;
+      expect(label.height).toBeLessThanOrEqual(box.height);
+    }
+  });
+}
+
 test('no accessibility problems on any screen', async ({ page }) => {
   const check = async (where: string) => {
     const { violations } = await new AxeBuilder({ page }).analyze();

@@ -340,7 +340,8 @@ h3 {
 .row {
   --column: 92px;
   position: relative;
-  flex: 1 1 53px;
+  /* Rows start at their lowest height and share the space left, so the card never scrolls while they fit. */
+  flex: 1 0 36px;
   min-height: 36px;
   max-height: 60px;
   display: flex;
