@@ -1,65 +1,72 @@
-# Ivory - Yahtzee-based Dice Game
+# Ivory
 
-[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://ivorydice.streamlit.app)
+A dice game for one to four players that runs in the browser. Roll five dice, hold the ones you want, and fill thirteen categories.
 
-🎲 **Ivory** is a dice game based on the popular Yahtzee game. Roll the dice, aim for specific combinations, and score points to achieve the highest total score at the end of all rounds.
+Play it at [guinacio.github.io/Ivory](https://guinacio.github.io/Ivory/).
 
-**Please note that Ivory is still in development and may have bugs or incomplete features.**
+![A game in round 8: two fives held in the wooden tray, three dice on green baize, and the scorecard](docs/ivory.jpg)
 
-## How to Play
+## Ways to play
 
-1. **Roll the Dice:**
-   - At the beginning of each round, you get a roll of five dice.
-   - You can choose to keep any number of dice and re-roll the others.
-   - You can re-roll up to three more times during your turn.
+- **Solo.** Try to beat your best score.
+- **Computer.** Easy averages about 200 points, Medium about 232 and Hard about 248.
+- **Pass and play.** Two to four people share one screen.
 
-2. **Scoring:**
-   - Each round, you must choose a scoring category for your roll.
-   - The categories include ones, twos, threes, fours, fives, sixes, three of a kind, four of a kind, full house, small straight, large straight, Ivory, and chance.
-   - Once you've chosen a category, you cannot change it for the rest of the game.
-   - If your roll meets the requirements of the selected category, you score points based on the combination achieved.
+A game in progress is saved in your browser after every move. High scores are saved there too, and are not shared between devices. After the first visit the game also works offline.
 
-3. **Scoring Categories:**
-   - **Ones, Twos, Threes, Fours, Fives, Sixes:** Sum of all dice that show the corresponding number.
-   - **Three of a Kind:** Sum of all dice if there are at least three dice with the same number.
-   - **Four of a Kind:** Sum of all dice if there are at least four dice with the same number.
-   - **Full House:** 25 points if you have three dice of one number and two dice of another number.
-   - **Small Straight:** 30 points if you have the sequence 1, 2, 3, 4, 5 (1-5).
-   - **Large Straight:** 40 points if you have the sequence 2, 3, 4, 5, 6 (2-6).
-   - **Ivory:** 50 points if you have all five dice showing the same number.
-   - **Chance:** Sum of all dice, regardless of the combination.
+## Rules
 
-4. **End of the Game:**
-   - After 13 rounds, the game ends, aim to achieve the highest score and break your own record!
+You have four rolls a turn. After each roll you can hold any dice and roll the rest. You can score after any roll. Each category is used once.
 
-## Play the Game
+| Category | Points |
+|---|---|
+| Ones to Sixes | Sum of the dice with that number |
+| Three of a kind | Sum of all dice, if three or more match |
+| Four of a kind | Sum of all dice, if four or more match |
+| Full house | 25 for three of one number and two of another |
+| Small straight | 30 for 1 to 5 or 2 to 6 |
+| Large straight | 40 for 2 to 6 only |
+| Ivory | 50 for five alike |
+| Chance | Sum of all dice |
 
-You can play the game by visiting [Ivory](https://ivorydice.streamlit.app).
+There are no bonuses. The most you can score is 340.
 
-![Current Inteface](https://github.com/guinacio/Ivory/assets/2325925/7238a331-b898-4d40-bbcf-62af361ef84f)
+## Keys
+
+| Key | Action |
+|---|---|
+| Space | Roll |
+| 1 to 5 | Hold or release a die |
+| Arrows, then Enter | Move through the open scores and take one |
+| M | Sound on or off |
+| ? | Rules |
+
+## How it works
+
+- `src/engine` holds the rules. It is a pure function: the same seed and the same moves always give the same game.
+- The engine draws the dice first. `src/dice3d` then plans a throw that ends on those values.
+- `src/ai` plays the computer. Hard looks up a table of the average points still to come for all 8,192 sets of filled categories. It sees only its own card and dice, never the random numbers to come.
+- `src/theme` holds the look: colours, type and layout in `club.css`, dice and table materials in `club.ts`.
+- `src/app` connects the parts, and `src/ui` draws the screens with Preact.
+
+If the browser has no WebGL, flat dice replace the 3D ones.
 
 ## Development
 
-This game is still in development. You are welcome to contribute, report bugs, or suggest improvements. To set up the development environment, follow these steps:
-
-1. Clone the repository:
+You need Node 24.
 
 ```bash
-git clone https://github.com/guinacio/Ivory.git
-cd Ivory
+npm install
+npm run dev        # play it locally
+npm test           # rules, computer, dice, storage and game flow
+npm run build      # type check, then build into dist/
+npm run test:e2e   # browser tests on the built game, using installed Edge
 ```
 
-2. Install the required dependencies:
-```
-pip install -r requirements.txt
-```
+`npm run table` solves the game again and rewrites the strategy table. Run it if the rules change. `npm run levels` prints the average score of each computer level.
 
-4. Run the game locally:
-```
-streamlit run ivory.py
-```
+## History
 
-## Feedback and Contributions
-Your feedback is valuable! If you encounter any issues or have suggestions for improvements, please create an issue on GitHub.
+The first version was a Streamlit app from 2023. Its code is in the history of this repository, and its three leaderboard entries are in the high scores. `ivory.py` is now a small page at the old address that links here.
 
-If you'd like to contribute to the project, feel free to open a pull request. We welcome contributions from the community!
+The rules are based on Yahtzee. The font is Literata, under the SIL Open Font License.
