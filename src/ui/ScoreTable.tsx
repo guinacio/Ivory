@@ -22,7 +22,7 @@ export function ScoreTable({ scores }: { scores: readonly HighScore[] }) {
             <td>{t.scores.placeValue(i + 1)}</td>
             <th scope="row">{entry.name}</th>
             <td>{t.modes[entry.mode]}</td>
-            <td>{t.format.date(entry.date)}</td>
+            <td>{t.scores.dateValue(entry.date)}</td>
             <td>{t.format.number(entry.score)}</td>
           </tr>
         ))}

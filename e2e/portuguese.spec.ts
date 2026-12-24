@@ -8,7 +8,7 @@ test.use({ locale: 'pt-BR' });
 
 const dice = (page: Page) => page.getByRole('button', { name: /^Dado \d/ });
 const loose = (page: Page) => page.getByRole('button', { name: /^Dado \d, / });
-const held = (page: Page) => page.getByRole('button', { name: /^Dado \d separado/ });
+const held = (page: Page) => page.getByRole('button', { name: /^Dado \d fixo/ });
 const openScores = (page: Page) => page.getByRole('button', { name: /^Marcar em / });
 const roll = (page: Page) => page.getByRole('button', { name: /^Lançar \d dados?$/ });
 const status = (page: Page) => page.getByRole('status');
@@ -65,7 +65,7 @@ test('a first visit follows the browser, and a few turns read in Portuguese', as
     if (round === 1) {
       await loose(page).first().click();
       await expect(held(page)).toHaveCount(1);
-      await expect(page.locator('.die-label')).toHaveText('Separado');
+      await expect(page.locator('.die-label')).toHaveText('Fixo');
       await expect(roll(page)).toHaveText('Lançar 4 dados');
     }
     await openScores(page).last().click();
@@ -86,7 +86,7 @@ test('the switch changes every word at once, keeps the game, and is remembered',
   await expect(openScores(page)).toHaveCount(6);
   await expect(page.getByText('Rodada 8 de 13, sua vez')).toBeVisible();
   const before = await dice(page).evaluateAll((all) => all.map((die) => die.getAttribute('aria-label')));
-  expect(before[0]).toMatch(/^Dado 1 separado, cinco$/);
+  expect(before[0]).toMatch(/^Dado 1 fixo, cinco$/);
 
   await page.getByRole('button', { name: 'Menu' }).click();
   const menu = page.getByRole('dialog', { name: 'Menu' });
@@ -163,7 +163,7 @@ test('the end of a game and the high scores read in Portuguese', async ({ page }
   await expect(scores.getByRole('columnheader')).toHaveText(['Lugar', 'Nome', 'Modo', 'Data', 'Pontos']);
   await expect(scores.getByRole('row').nth(1).getByRole('cell').first()).toHaveText('1º');
   await expect(scores.getByText('Ivory antigo').first()).toBeVisible();
-  await expect(scores.getByText(/\d+ de [a-z]{3}\. de \d{4}/).first()).toBeVisible();
+  await expect(scores.getByText('01/08/2023')).toBeVisible();
 });
 
 test('works offline in Portuguese after the first visit', async ({ browser }) => {
@@ -209,6 +209,13 @@ async function nothingSpills(page: Page) {
       const tops = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top / 4)));
       if (tops.size > 1) found.push(`"${element.textContent}" wraps onto ${tops.size} lines`);
     }
+    // Labels under dice held side by side stay apart.
+    const labels = [...document.querySelectorAll('.die-label')].map((label) => label.getBoundingClientRect());
+    for (const [i, a] of labels.entries()) {
+      for (const b of labels.slice(i + 1)) {
+        if (a.left < b.right + 2 && b.left < a.right + 2 && a.top < b.bottom && b.top < a.bottom) found.push('two held labels touch');
+      }
+    }
     if (document.documentElement.scrollWidth > window.innerWidth) found.push('the page scrolls sideways');
     return found;
   });
@@ -240,8 +247,11 @@ for (const [name, viewport] of Object.entries(SIZES)) for (const locale of ['pt-
     await page.goto('/');
     await openMoment(page, { ...RODADA_OITO, holds: [false, false, false, false, false] });
     await expect(page.locator('.take')).toHaveCount(6);
-    await page.locator('.die:not(.held)').first().click();
-    await expect(page.locator('.die.held')).toHaveCount(1);
+    // Hold the two fives, side by side in the tray.
+    for (const count of [1, 2]) {
+      await page.locator('.die:not(.held)').first().click();
+      await expect(page.locator('.die.held')).toHaveCount(count);
+    }
     await nothingSpills(page);
     const card = page.locator('.scorecard');
     // Small phones and phones on their side scroll the card, in English too; elsewhere the whole card shows.

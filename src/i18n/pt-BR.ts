@@ -2,8 +2,9 @@ import type { Translation } from './dictionary.ts';
 
 /**
  * Brazilian Portuguese. The scorecard uses the names of the Brazilian Yahtzee card
- * (Trinca, Quadra, Full house, Sequência). A roll is a "lance", and held dice are "separados",
- * as in General and Bozó. Buttons use the infinitive, as Brazilian software does.
+ * (Trinca, Quadra, Full house, Sequência). A roll is a "lance", as in General and Bozó.
+ * A held die is "fixo": short enough to sit under dice held side by side on a small phone.
+ * Buttons use the infinitive, as Brazilian software does.
  */
 export const ptBR: Translation = (f) => {
   const points = (n: number) => f.count(n, { none: '# pontos', one: '# ponto', many: '# de pontos', other: '# pontos' });
@@ -97,14 +98,14 @@ export const ptBR: Translation = (f) => {
       finishTurn: 'Terminar a vez dele',
       rolling: 'Lançando',
       chooseScore: 'Escolha uma casa',
-      allHeld: 'Todos separados',
+      allHeld: 'Todos fixos',
       rollsLeft: (left, rolls) =>
         left === 0
           ? ['Sem lances', '']
           : [f.count(left, { one: 'Resta #', other: 'Restam #' }), ` de ${f.number(rolls)} lances`],
       dice: 'Dados',
-      die: (place, held, face) => `Dado ${f.number(place)}${held ? ' separado' : ''}, ${face ?? 'ainda não lançado'}`,
-      held: 'Separado',
+      die: (place, held, face) => `Dado ${f.number(place)}${held ? ' fixo' : ''}, ${face ?? 'ainda não lançado'}`,
+      held: 'Fixo',
     },
 
     card: {
@@ -147,6 +148,8 @@ export const ptBR: Translation = (f) => {
       date: 'Data',
       score: 'Pontos',
       placeValue: (place) => f.ordinal(place, { other: '#º' }),
+      // 01/08/2023, as dates are usually written in Brazil.
+      dateValue: (timestamp) => f.date(timestamp, { day: '2-digit', month: '2-digit', year: 'numeric' }),
     },
 
     settings: {
@@ -169,7 +172,7 @@ export const ptBR: Translation = (f) => {
       title: 'Regras',
       intro: [
         'Uma partida tem 13 rodadas. Em cada rodada, você lança cinco dados e marca o resultado em uma categoria. Cada categoria é usada uma só vez. Vence quem fizer o maior total.',
-        'São quatro lances por vez. Depois de cada lance, separe os dados que quiser manter e lance os outros. É possível marcar depois de qualquer lance. Uma pontuação marcada não muda mais.',
+        'São quatro lances por vez. Depois de cada lance, fixe os dados que quiser manter e lance os outros. É possível marcar depois de qualquer lance. Uma pontuação marcada não muda mais.',
       ],
       categoriesTitle: 'Categorias',
       categories: [
@@ -186,7 +189,7 @@ export const ptBR: Translation = (f) => {
       keysTitle: 'Teclas',
       keys: [
         { term: 'Espaço', detail: 'Lança os dados ou aperta o botão selecionado' },
-        { term: '1 a 5', detail: 'Separa ou solta um dado, contando da esquerda' },
+        { term: '1 a 5', detail: 'Fixa ou solta um dado, contando da esquerda' },
         { term: 'Setas, Enter', detail: 'Percorrem as casas livres; Enter marca uma' },
         { term: 'M', detail: 'Liga ou desliga o som' },
         { term: '?', detail: 'Regras' },

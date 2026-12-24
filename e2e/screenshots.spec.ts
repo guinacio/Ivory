@@ -53,10 +53,15 @@ for (const locale of ['en-US', 'pt-BR']) {
       await page.locator('.scorecard').screenshot({ path: `${folder}/${tag}-${size}-scorecard.png` });
 
       await page.locator('.tools button').last().click();
+      await expect(page.locator('dialog[open]')).toBeVisible();
+      await page.waitForTimeout(300);
       await shot(page, `${tag}-${size}-game-menu`);
       await page.keyboard.press('Escape');
+      await expect(page.locator('dialog[open]')).toHaveCount(0);
 
       await page.locator('.tools button').first().click();
+      await expect(page.locator('dialog[open]')).toBeVisible();
+      await page.waitForTimeout(300);
       await shot(page, `${tag}-${size}-rules`);
       await context.close();
 

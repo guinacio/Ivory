@@ -140,6 +140,7 @@ export const en: Translation = (f) => {
       date: 'Date',
       score: 'Score',
       placeValue: (place) => f.ordinal(place, { one: '#st', two: '#nd', few: '#rd', other: '#th' }),
+      dateValue: (timestamp) => f.date(timestamp, { day: 'numeric', month: 'short', year: 'numeric' }),
     },
 
     settings: {

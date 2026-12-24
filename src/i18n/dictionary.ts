@@ -131,6 +131,8 @@ export interface Dictionary {
     readonly date: string;
     readonly score: string;
     readonly placeValue: (place: number) => string;
+    /** The day a score was made, from a local timestamp such as 2026-12-23T18:05. */
+    readonly dateValue: (timestamp: string) => string;
   };
 
   readonly settings: {

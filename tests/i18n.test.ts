@@ -32,6 +32,7 @@ const SAMPLES: Record<string, unknown[]> = {
   playerWins: ['Ana', 12],
   clear: [3],
   placeValue: [1],
+  dateValue: ['2026-12-01T10:00'],
 };
 
 /** Every text in a dictionary, by its path; functions are called with the samples above. */
@@ -139,8 +140,8 @@ describe('numbers in words', () => {
     );
     expect([1, 2, 10].map(pt.scores.placeValue)).toEqual(['1º', '2º', '10º']);
     expect([en.format.number(1234), pt.format.number(1234)]).toEqual(['1,234', '1.234']);
-    expect(en.format.date('2026-12-01T10:00')).toBe('Dec 1, 2026');
-    expect(pt.format.date('2026-12-01T10:00')).toBe('1 de dez. de 2026');
+    expect(en.scores.dateValue('2026-12-01T10:00')).toBe('Dec 1, 2026');
+    expect(pt.scores.dateValue('2026-12-01T10:00')).toBe('01/12/2026');
   });
 });
 

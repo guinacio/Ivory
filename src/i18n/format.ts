@@ -20,8 +20,8 @@ export interface Format {
   ordinal(n: number, forms: Forms): string;
   /** "one, two and five"; "um, dois e cinco". */
   list(items: readonly string[]): string;
-  /** A local date such as 2026-12-23T18:05, as "23 Dec 2026" or "23 de dez. de 2026". */
-  date(timestamp: string): string;
+  /** A local date such as 2026-12-23T18:05, written with these options: "Dec 23, 2026", "23/12/2026". */
+  date(timestamp: string, options: Intl.DateTimeFormatOptions): string;
 }
 
 export function createFormat(language: Language): Format {
@@ -29,7 +29,6 @@ export function createFormat(language: Language): Format {
   const cardinal = new Intl.PluralRules(language);
   const ordinals = new Intl.PluralRules(language, { type: 'ordinal' });
   const lists = new Intl.ListFormat(language, { type: 'conjunction', style: 'long' });
-  const dates = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short', year: 'numeric' });
   const fill = (n: number, form: string) => form.replaceAll('#', numbers.format(n));
   const pick = (n: number, forms: Forms, rule: Intl.LDMLPluralRule) =>
     fill(n, (n === 0 ? forms.none : undefined) ?? forms[rule] ?? forms.other);
@@ -40,9 +39,9 @@ export function createFormat(language: Language): Format {
     count: (n, forms) => pick(n, forms, cardinal.select(n)),
     ordinal: (n, forms) => pick(n, forms, ordinals.select(n)),
     list: (items) => lists.format(items),
-    date(timestamp) {
+    date(timestamp, options) {
       const [year, month, day] = timestamp.slice(0, 10).split('-').map(Number);
-      return dates.format(new Date(year!, month! - 1, day!));
+      return new Intl.DateTimeFormat(language, options).format(new Date(year!, month! - 1, day!));
     },
   };
 }
