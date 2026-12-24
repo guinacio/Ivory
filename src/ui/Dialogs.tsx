@@ -1,14 +1,18 @@
+import { Fragment } from 'preact';
 import { useState } from 'preact/hooks';
+import type { Entry } from '../i18n/index.ts';
 import { withLegacy } from '../storage/index.ts';
 import { Dialog } from './Dialog.tsx';
+import { LanguageSwitch } from './LanguageSwitch.tsx';
 import { ScoreTable } from './ScoreTable.tsx';
-import { openDialog, useServices } from './context.ts';
+import { openDialog, useServices, useWords } from './context.ts';
 
 const close = () => {
   openDialog.value = null;
 };
 
 export function Dialogs() {
+  const t = useWords();
   switch (openDialog.value) {
     case 'rules':
       return <Rules />;
@@ -16,7 +20,7 @@ export function Dialogs() {
       return <Scores />;
     case 'settings':
       return (
-        <Dialog title="Settings" onClose={close}>
+        <Dialog title={t.settings.title} onClose={close}>
           <SettingsForm />
         </Dialog>
       );
@@ -28,63 +32,40 @@ export function Dialogs() {
 }
 
 function Rules() {
+  const t = useWords();
+  const terms = (entries: readonly Entry[]) => (
+    <dl class="rules">
+      {entries.map(({ term, detail }) => (
+        <Fragment key={term}>
+          <dt>{term}</dt>
+          <dd>{detail}</dd>
+        </Fragment>
+      ))}
+    </dl>
+  );
   return (
-    <Dialog title="Rules" onClose={close}>
-      <p>
-        A game has 13 rounds. Each round you roll five dice and score them in one category. Each category is
-        used once. The highest total wins.
-      </p>
-      <p>
-        You have four rolls a turn. After each roll, choose the dice to hold and roll the rest. You can score
-        after any roll. A score cannot be changed later.
-      </p>
-      <h3>Categories</h3>
-      <dl class="rules">
-        <dt>Ones to Sixes</dt>
-        <dd>The sum of the dice with that number.</dd>
-        <dt>Three of a kind</dt>
-        <dd>The sum of all five dice, if three or more match.</dd>
-        <dt>Four of a kind</dt>
-        <dd>The sum of all five dice, if four or more match.</dd>
-        <dt>Full house</dt>
-        <dd>25 for three of one number and two of another.</dd>
-        <dt>Small straight</dt>
-        <dd>30 for 1 to 5 or 2 to 6. All five dice must be in the run.</dd>
-        <dt>Large straight</dt>
-        <dd>40 for 2 to 6 only.</dd>
-        <dt>Ivory</dt>
-        <dd>50 for five alike.</dd>
-        <dt>Chance</dt>
-        <dd>The sum of all five dice.</dd>
-      </dl>
-      <p>Dice that do not fit a category score 0 there. There are no bonuses. The most you can score is 340.</p>
-      <h3>Keys</h3>
-      <dl class="rules">
-        <dt>Space</dt>
-        <dd>Roll, or press the button you moved to</dd>
-        <dt>1 to 5</dt>
-        <dd>Hold or release a die, counted from the left</dd>
-        <dt>Arrows, Enter</dt>
-        <dd>Move through the open scores, take one</dd>
-        <dt>M</dt>
-        <dd>Sound on or off</dd>
-        <dt>?</dt>
-        <dd>Rules</dd>
-      </dl>
+    <Dialog title={t.rules.title} onClose={close}>
+      {t.rules.intro.map((text) => (
+        <p key={text}>{text}</p>
+      ))}
+      <h3>{t.rules.categoriesTitle}</h3>
+      {terms(t.rules.categories)}
+      <p>{t.rules.after}</p>
+      <h3>{t.rules.keysTitle}</h3>
+      {terms(t.rules.keys)}
     </Dialog>
   );
 }
 
 function Scores() {
   const { controller } = useServices();
+  const t = useWords();
   const [asking, setAsking] = useState(false);
   const own = controller.scores.value;
   return (
-    <Dialog title="High scores" onClose={close}>
+    <Dialog title={t.scores.title} onClose={close}>
       <ScoreTable scores={withLegacy(own)} />
-      <p class="note">
-        Scores are saved in this browser only. Old Ivory marks scores from the first version of the game.
-      </p>
+      <p class="note">{t.scores.note}</p>
       {own.length > 0 &&
         (asking ? (
           <div class="choices">
@@ -96,15 +77,15 @@ function Scores() {
                 setAsking(false);
               }}
             >
-              Clear {own.length === 1 ? '1 score' : `${own.length} scores`}
+              {t.scores.clear(own.length)}
             </button>
             <button type="button" class="plain" onClick={() => setAsking(false)}>
-              Keep them
+              {t.scores.keep}
             </button>
           </div>
         ) : (
           <button type="button" class="plain" onClick={() => setAsking(true)}>
-            Clear my scores
+            {t.scores.clearMine}
           </button>
         ))}
     </Dialog>
@@ -113,11 +94,13 @@ function Scores() {
 
 function SettingsForm() {
   const { controller } = useServices();
+  const t = useWords();
   const { volume, muted } = controller.settings.value;
   return (
     <div class="settings">
+      <LanguageSwitch row />
       <label class="switch">
-        <span>Sound</span>
+        <span>{t.settings.sound}</span>
         <input
           type="checkbox"
           checked={!muted}
@@ -125,7 +108,7 @@ function SettingsForm() {
         />
       </label>
       <label class="switch">
-        <span>Volume</span>
+        <span>{t.settings.volume}</span>
         <input
           type="range"
           min="0"
@@ -138,8 +121,8 @@ function SettingsForm() {
       </label>
       <label class="switch">
         <span>
-          Less motion
-          <small>Dice fade to their result</small>
+          {t.settings.lessMotion}
+          <small>{t.settings.lessMotionNote}</small>
         </span>
         <input
           type="checkbox"
@@ -153,15 +136,16 @@ function SettingsForm() {
 
 function GameMenu() {
   const { controller } = useServices();
+  const t = useWords();
   const game = controller.game.value;
   const [asking, setAsking] = useState(false);
   if (!game) return null;
   return (
-    <Dialog title="Menu" onClose={close}>
+    <Dialog title={t.gameMenu.title} onClose={close}>
       <SettingsForm />
       <div class="stack">
         <button type="button" class="outline" onClick={() => (openDialog.value = 'scores')}>
-          High scores
+          {t.tools.highScores}
         </button>
         {asking ? (
           <button
@@ -172,11 +156,11 @@ function GameMenu() {
               controller.start(game.players);
             }}
           >
-            End this game and start again
+            {t.gameMenu.confirmRestart}
           </button>
         ) : (
           <button type="button" class="outline" onClick={() => setAsking(true)}>
-            Start again
+            {t.gameMenu.startAgain}
           </button>
         )}
         <button
@@ -187,10 +171,10 @@ function GameMenu() {
             controller.leave();
           }}
         >
-          Main menu
+          {t.gameMenu.mainMenu}
         </button>
       </div>
-      <p class="note">Your game is saved when you leave.</p>
+      <p class="note">{t.gameMenu.saved}</p>
     </Dialog>
   );
 }

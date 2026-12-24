@@ -9,6 +9,7 @@ import {
   scoreDice,
   type Action,
   type Category,
+  type Dice,
   type GameState,
   type Player,
   type Seed,
@@ -24,11 +25,12 @@ import {
   saveGame,
   saveSettings,
   type HighScore,
+  type Language,
   type ScoreMode,
   type Settings,
   type Store,
 } from '../storage/index.ts';
-import { CATEGORY_NAMES, FACE_NAMES, points } from './words.ts';
+import { playerName, wordsFor, type Words } from '../i18n/index.ts';
 
 /** Pauses in the computer's turn, in milliseconds. */
 const PAUSE = { look: 650, hold: 290, roll: 450, score: 900 };
@@ -39,9 +41,36 @@ export interface Environment {
   readonly store: Store;
   readonly sounds: Sounds;
   readonly systemReducedMotion: ReadonlySignal<boolean>;
+  /** The language the browser asks for, used until the player picks one. */
+  readonly systemLanguage: ReadonlySignal<Language>;
   newSeed(): Seed;
   now(): Date;
   wait(milliseconds: number): Promise<void>;
+}
+
+/** What happened last, kept as facts so it can be said again in another language. */
+type News =
+  | { readonly kind: 'rolled'; readonly player: Player; readonly dice: Dice; readonly left: number }
+  | { readonly kind: 'scored'; readonly player: Player; readonly points: number; readonly category: Category; readonly next: Player | null }
+  | { readonly kind: 'language' };
+
+function describe(news: News | null, words: Words): string {
+  switch (news?.kind) {
+    case 'rolled':
+      return words.news.rolled(
+        playerName(words, news.player),
+        news.dice.map((face) => words.faces[face]),
+        news.left,
+      );
+    case 'scored': {
+      const scored = words.news.scored(playerName(words, news.player), news.points, words.categories[news.category]);
+      return news.next ? `${scored} ${words.news.next(playerName(words, news.next))}` : scored;
+    }
+    case 'language':
+      return words.languageSwitch.changed;
+    default:
+      return '';
+  }
 }
 
 /**
@@ -61,7 +90,7 @@ export function createController(env: Environment) {
   const lastScored = signal<readonly (Category | null)[]>([]);
   const skipping = signal(false);
   /** Read out by screen readers. */
-  const message = signal('');
+  const news = signal<News | null>(null);
   /** The game that just ended beat every earlier score in this browser. */
   const newBest = signal(false);
 
@@ -77,6 +106,10 @@ export function createController(env: Environment) {
     return canAct.value && !!state?.dice && state.rollsUsed < ROLLS_PER_TURN;
   });
   const reducedMotion = computed(() => settings.value.reducedMotion ?? env.systemReducedMotion.value);
+  const language = computed(() => settings.value.language ?? env.systemLanguage.value);
+  /** Every word shown or read out, in the language chosen. */
+  const words = computed(() => wordsFor(language.value));
+  const message = computed(() => describe(news.value, words.value));
 
   let stage: DiceStage | null = null;
   /** Changes when a game starts or ends, so an old computer turn stops itself. */
@@ -122,10 +155,12 @@ export function createController(env: Environment) {
     if (mine !== session) return;
     rolling.value = false;
     if (scoreDice(state.dice, 'ivory') > 0) env.sounds.ivory();
-    const who = state.players[state.current]!;
-    const left = ROLLS_PER_TURN - state.rollsUsed;
-    const values = state.dice.map((face) => FACE_NAMES[face]).join(', ');
-    message.value = `${who.name} rolled ${values}. ${left === 0 ? 'No rolls' : left === 1 ? '1 roll' : `${left} rolls`} left.`;
+    news.value = {
+      kind: 'rolled',
+      player: state.players[state.current]!,
+      dice: state.dice,
+      left: ROLLS_PER_TURN - state.rollsUsed,
+    };
   }
 
   function hold(die: number) {
@@ -140,16 +175,21 @@ export function createController(env: Environment) {
     const state = dispatch({ type: 'score', category });
     if (!before || !state) return;
     const gained = state.cards[before.current]![category]!;
-    const next = [...lastScored.value];
-    next[before.current] = category;
-    lastScored.value = next;
-    const who = before.players[before.current]!;
-    message.value = `${who.name} scored ${points(gained)} in ${CATEGORY_NAMES[category]}.`;
+    const latest = [...lastScored.value];
+    latest[before.current] = category;
+    lastScored.value = latest;
+    const next = state.players[state.current]!;
+    news.value = {
+      kind: 'scored',
+      player: before.players[before.current]!,
+      points: gained,
+      category,
+      next: state.status === 'playing' && next.kind === 'human' && state.players.length > 1 ? next : null,
+    };
     env.sounds.score(gained);
     void stage?.arrange(null);
     if (state.status === 'over') finish(state);
-    else if (state.players[state.current]!.kind === 'computer') void playComputer();
-    else if (state.players.length > 1) message.value += ` ${state.players[state.current]!.name} is next.`;
+    else if (next.kind === 'computer') void playComputer();
   }
 
   function finish(state: GameState) {
@@ -230,7 +270,9 @@ export function createController(env: Environment) {
     rolling: rolling as ReadonlySignal<boolean>,
     picking: picking as ReadonlySignal<Category | null>,
     lastScored: lastScored as ReadonlySignal<readonly (Category | null)[]>,
-    message: message as ReadonlySignal<string>,
+    message,
+    language,
+    words,
     newBest: newBest as ReadonlySignal<boolean>,
     computerTurn,
     canAct,
@@ -243,7 +285,7 @@ export function createController(env: Environment) {
       if (!result.ok) return;
       saveGame(env.store, result.state);
       saved.value = result.state;
-      message.value = '';
+      news.value = null;
       enter(result.state);
     },
     resume() {
@@ -278,6 +320,13 @@ export function createController(env: Environment) {
     changeSettings(patch: Partial<Settings>) {
       settings.value = { ...settings.value, ...patch };
       saveSettings(env.store, settings.value);
+    },
+    /** Changes every word at once. A game in progress carries on as it was. */
+    setLanguage(next: Language) {
+      if (next === language.value && settings.value.language === next) return;
+      settings.value = { ...settings.value, language: next };
+      saveSettings(env.store, settings.value);
+      news.value = { kind: 'language' };
     },
     /** Read storage again after another tab changed it. */
     refresh() {

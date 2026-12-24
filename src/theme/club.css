@@ -468,6 +468,26 @@ h3 {
 .menu-card .brand {
   font-size: 56px;
 }
+.menu-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: 16px;
+}
+.language {
+  display: flex;
+  gap: 14px;
+}
+.menu-head .language {
+  padding-top: 6px;
+}
+.language [aria-pressed='true'] {
+  color: var(--ink-strong);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: default;
+}
 .menu-card .brass {
   min-height: 62px;
   font-size: 23px;

@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useRef } from 'preact/hooks';
+import { useWords } from './context.ts';
 
 interface Props {
   title: string;
@@ -12,6 +13,7 @@ interface Props {
 export function Dialog({ title, onClose, children, ...rest }: Props) {
   const element = useRef<HTMLDialogElement>(null);
   const heading = useId();
+  const t = useWords();
   useEffect(() => {
     const dialog = element.current!;
     const before = document.activeElement;
@@ -44,7 +46,7 @@ export function Dialog({ title, onClose, children, ...rest }: Props) {
           <h2 id={heading}>{title}</h2>
           {onClose && (
             <button type="button" class="plain" onClick={onClose}>
-              Close
+              {t.tools.close}
             </button>
           )}
         </header>
