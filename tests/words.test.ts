@@ -12,8 +12,10 @@ const FILES = ['src/main.tsx'];
 
 /** Attributes that are shown or read out. Any text in them must come from the dictionary. */
 const SPOKEN = new Set(['aria-label', 'aria-description', 'aria-roledescription', 'aria-valuetext', 'title', 'alt', 'placeholder', 'label', 'value']);
+/** Attributes of page elements that hold code, never words: class names, ids, types and so on. */
+const CODE = new Set(['class', 'className', 'style', 'key', 'type', 'name', 'role', 'id', 'for', 'autocomplete', 'lang', 'href', 'src', 'rel', 'inputmode', 'viewBox', 'd', 'fill']);
 /** Calls whose text is for the browser, not for people. */
-const FOR_THE_BROWSER = new Set(['querySelector', 'querySelectorAll', 'closest', 'matchMedia', 'addEventListener', 'removeEventListener', 'startsWith', 'register', 'getElementById', 'setAttribute']);
+const FOR_THE_BROWSER = new Set(['querySelector', 'querySelectorAll', 'closest', 'matchMedia', 'addEventListener', 'removeEventListener', 'startsWith', 'register', 'getElementById']);
 /** Looks like words: a word with a space next to it (" is next."), or a capitalised word ("Rolling"). */
 const prose = (text: string) => (/\s/.test(text) && /\p{L}{2,}/u.test(text)) || /^\s*\p{Lu}\p{Ll}{2,}/u.test(text);
 
@@ -58,9 +60,16 @@ export function hardCodedText(source: string, lang: 'ts' | 'tsx'): string[] {
           : null;
     if (text === null || !/\p{L}/u.test(text)) continue;
     if (attribute) {
-      // Text in a spoken attribute is always the dictionary's job; other attributes (class, type, …) are code.
-      if (SPOKEN.has(attributeName!)) found.push(text);
-      continue;
+      const element = parents.findLast((p) => p.type === 'JSXOpeningElement')!;
+      const tag = (element.name as Node).name as string | undefined;
+      const component = typeof tag === 'string' && /^[A-Z]/.test(tag);
+      // Text in a spoken attribute is always the dictionary's job.
+      if (SPOKEN.has(attributeName!)) {
+        found.push(text);
+        continue;
+      }
+      // Class names, ids and the like are code; a component's props and event handlers are checked like any code.
+      if (!component && (CODE.has(attributeName!) || attributeName!.startsWith('data-'))) continue;
     }
     const parent = parents.at(-1)!;
     // The module named by an import or export.
@@ -68,7 +77,7 @@ export function hardCodedText(source: string, lang: 'ts' | 'tsx'): string[] {
     const skipped = parents.some(
       (p) =>
         p.type === 'TSLiteralType' ||
-        p.type === 'NewExpression' ||
+        (p.type === 'NewExpression' && ((p.callee as Node).name as string)?.endsWith('Error')) ||
         (p.type === 'BinaryExpression' && /^[!=]==?$/.test(p.operator as string)) ||
         (p.type === 'CallExpression' && FOR_THE_BROWSER.has(calleeName(p) ?? '')),
     );
@@ -79,7 +88,7 @@ export function hardCodedText(source: string, lang: 'ts' | 'tsx'): string[] {
 
 const sources = () => [
   ...FOLDERS.flatMap((folder) =>
-    readdirSync(folder)
+    readdirSync(folder, { recursive: true, encoding: 'utf8' })
       .filter((name) => /\.tsx?$/.test(name))
       .map((name) => `${folder}/${name}`),
   ),
@@ -92,14 +101,19 @@ describe('words in the code', () => {
       export function Bad({ n, key }: { n: number; key: string }) {
         const label = n === 1 ? 'Roll 1 die' : 'Rolling';
         const ok = document.querySelector('dialog[open]') && key === 'ArrowDown' ? 'x' : '';
+        el.setAttribute('aria-label', 'Roll dice');
         return (
           <div class="row live" aria-label="Dice" title={\`\${n} dice left\`}>
             Hello {label}
             <span>{ok}</span>
+            <Choice legend="New game" name="mode" options={[{ id: 'solo', name: 'Solo' }]} />
+            <button type="button" onClick={() => alert('Game saved')} />
           </div>
         );
       }`;
-    expect(hardCodedText(sample, 'tsx')).toEqual(['Roll 1 die', 'Rolling', 'Dice', ' dice left', 'Hello']);
+    expect(hardCodedText(sample, 'tsx')).toEqual([
+      'Roll 1 die', 'Rolling', 'Roll dice', 'Dice', ' dice left', 'Hello', 'New game', 'Solo', 'Game saved',
+    ]);
   });
 
   it.each(sources())('%s takes every word from the dictionary', (file) => {

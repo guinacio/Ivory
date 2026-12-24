@@ -1,4 +1,4 @@
-import type { Player } from '../engine/index.ts';
+import { MAX_PLAYERS, type Player } from '../engine/index.ts';
 import { LANGUAGES, type Language } from '../storage/index.ts';
 import type { Dictionary, Translation } from './dictionary.ts';
 import { en } from './en.ts';
@@ -32,6 +32,19 @@ export function wordsFor(language: Language): Words {
 export const detectLanguage = (preferred: readonly string[]): Language =>
   preferred.some((tag) => /^pt(?:$|[-_])/i.test(tag)) ? 'pt-BR' : 'en';
 
+/**
+ * A name as shown: a default name such as "Player 2" or "Jogador 2", kept in a saved game
+ * or a high score, is said in the language shown. A typed name stays as it was.
+ */
+export function shownName(words: Words, name: string): string {
+  for (const language of LANGUAGES) {
+    for (let place = 1; place <= MAX_PLAYERS; place++) {
+      if (name === wordsFor(language).player(place)) return words.player(place);
+    }
+  }
+  return name;
+}
+
 /** The computer is named in the language shown, whatever was saved with the game. */
 export const playerName = (words: Words, player: Player): string =>
-  player.kind === 'computer' ? words.computer : player.name;
+  player.kind === 'computer' ? words.computer : shownName(words, player.name);

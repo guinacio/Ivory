@@ -2,7 +2,7 @@ import { signal } from '@preact/signals';
 import { describe, expect, it, vi } from 'vitest';
 import { createController } from '../src/app/controller.ts';
 import type { Sounds } from '../src/audio/sounds.ts';
-import { LANGUAGES, detectLanguage, wordsFor, type Language, type Words } from '../src/i18n/index.ts';
+import { LANGUAGES, detectLanguage, playerName, shownName, wordsFor, type Language, type Words } from '../src/i18n/index.ts';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings } from '../src/storage/index.ts';
 import { HUMAN, SEED, memoryStore } from './helpers.ts';
 
@@ -115,7 +115,7 @@ describe('numbers in words', () => {
       ['3 rolls left', ' of 4'],
     ]);
     expect([0, 1, 3].map((left) => pt.game.rollsLeft(left, 4))).toEqual([
-      ['Sem lances', ''],
+      ['Acabaram os lances', ''],
       ['Resta 1', ' de 4 lances'],
       ['Restam 3', ' de 4 lances'],
     ]);
@@ -142,6 +142,19 @@ describe('numbers in words', () => {
     expect([en.format.number(1234), pt.format.number(1234)]).toEqual(['1,234', '1.234']);
     expect(en.scores.dateValue('2026-12-01T10:00')).toBe('Dec 1, 2026');
     expect(pt.scores.dateValue('2026-12-01T10:00')).toBe('01/12/2026');
+  });
+});
+
+describe('names', () => {
+  it('say a default name and the computer in the language shown, and keep typed names', () => {
+    expect([shownName(en, 'Jogador 2'), shownName(pt, 'Player 3'), shownName(pt, 'Jogador 4')]).toEqual([
+      'Player 2',
+      'Jogador 3',
+      'Jogador 4',
+    ]);
+    expect([shownName(pt, 'Ana'), shownName(pt, 'Player 9'), shownName(en, 'Jogador')]).toEqual(['Ana', 'Player 9', 'Jogador']);
+    expect(playerName(pt, { kind: 'computer', name: 'Computer', level: 'hard' })).toBe('Computador');
+    expect(playerName(en, { kind: 'human', name: 'Jogador 1' })).toBe('Player 1');
   });
 });
 
@@ -201,6 +214,19 @@ describe('switching language', () => {
     systemLanguage.value = 'en';
     expect(controller.language.value).toBe('pt-BR');
     expect(setup(store, signal('en')).controller.language.value).toBe('pt-BR');
+  });
+
+  it('is announced only when the words really change, by the switch or by the browser', () => {
+    const { controller, systemLanguage } = setup(memoryStore(), signal('en'));
+    controller.setLanguage('en');
+    expect(controller.message.value).toBe('');
+    systemLanguage.value = 'pt-BR';
+    expect(controller.message.value).toBe('');
+    controller.setLanguage('pt-BR');
+    expect(controller.message.value).toBe('O jogo agora está em português.');
+    const browser = setup(memoryStore(), signal('en'));
+    browser.systemLanguage.value = 'pt-BR';
+    expect(browser.controller.message.value).toBe('O jogo agora está em português.');
   });
 
   it('keeps the game in progress, and says the news again in the new language', async () => {

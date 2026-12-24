@@ -101,7 +101,7 @@ export const ptBR: Translation = (f) => {
       allHeld: 'Todos fixos',
       rollsLeft: (left, rolls) =>
         left === 0
-          ? ['Sem lances', '']
+          ? ['Acabaram os lances', '']
           : [f.count(left, { one: 'Resta #', other: 'Restam #' }), ` de ${f.number(rolls)} lances`],
       dice: 'Dados',
       die: (place, held, face) => `Dado ${f.number(place)}${held ? ' fixo' : ''}, ${face ?? 'ainda não lançado'}`,

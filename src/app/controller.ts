@@ -110,6 +110,13 @@ export function createController(env: Environment) {
   /** Every word shown or read out, in the language chosen. */
   const words = computed(() => wordsFor(language.value));
   const message = computed(() => describe(news.value, words.value));
+  // Say so whenever the language changes, by the switch or by the browser.
+  let shownLanguage = language.peek();
+  language.subscribe((next) => {
+    if (next === shownLanguage) return;
+    shownLanguage = next;
+    news.value = { kind: 'language' };
+  });
 
   let stage: DiceStage | null = null;
   /** Changes when a game starts or ends, so an old computer turn stops itself. */
@@ -321,12 +328,11 @@ export function createController(env: Environment) {
       settings.value = { ...settings.value, ...patch };
       saveSettings(env.store, settings.value);
     },
-    /** Changes every word at once. A game in progress carries on as it was. */
+    /** Changes every word at once, and keeps the choice. A game in progress carries on as it was. */
     setLanguage(next: Language) {
-      if (next === language.value && settings.value.language === next) return;
+      if (settings.value.language === next) return;
       settings.value = { ...settings.value, language: next };
       saveSettings(env.store, settings.value);
-      news.value = { kind: 'language' };
     },
     /** Read storage again after another tab changed it. */
     refresh() {

@@ -1,7 +1,7 @@
 import { Fragment } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { DICE_COUNT, ROLLS_PER_TURN, ROUNDS, type GameState } from '../engine/index.ts';
-import type { Words } from '../i18n/index.ts';
+import { playerName, type Words } from '../i18n/index.ts';
 import { DiceLayer } from './DiceLayer.tsx';
 import { Felt } from './Felt.tsx';
 import { GameOver } from './GameOver.tsx';
@@ -13,7 +13,7 @@ function turnText(game: GameState, t: Words): string {
   const people = game.players.filter((player) => player.kind === 'human').length;
   const player = game.players[game.current]!;
   if (player.kind === 'computer') return t.game.computerTurn;
-  return people > 1 ? t.game.turnOf(player.name) : t.game.yourTurn;
+  return people > 1 ? t.game.turnOf(playerName(t, player)) : t.game.yourTurn;
 }
 
 export function GameScreen({ game }: { game: GameState }) {

@@ -19,8 +19,9 @@ const systemReducedMotion = signal(motionQuery.matches);
 motionQuery.addEventListener('change', () => (systemReducedMotion.value = motionQuery.matches));
 
 // Followed until the player picks a language.
-const systemLanguage = signal(detectLanguage(navigator.languages ?? [navigator.language]));
-window.addEventListener('languagechange', () => (systemLanguage.value = detectLanguage(navigator.languages)));
+const browserLanguages = () => (navigator.languages?.length ? navigator.languages : [navigator.language]);
+const systemLanguage = signal(detectLanguage(browserLanguages()));
+window.addEventListener('languagechange', () => (systemLanguage.value = detectLanguage(browserLanguages())));
 
 const controller = createController({
   store: browserStore(),

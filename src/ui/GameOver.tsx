@@ -15,7 +15,7 @@ function resultText(game: GameState, t: Words): string {
   const margin = top - Math.max(...totals.filter((total) => total !== top));
   if (winner.kind === 'computer') return t.over.computerWins(margin);
   const people = game.players.filter((player) => player.kind === 'human').length;
-  return people === 1 ? t.over.youWin(margin) : t.over.playerWins(winner.name, margin);
+  return people === 1 ? t.over.youWin(margin) : t.over.playerWins(playerName(t, winner), margin);
 }
 
 export function GameOver({ game }: { game: GameState }) {

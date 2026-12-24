@@ -1,3 +1,4 @@
+import { shownName } from '../i18n/index.ts';
 import type { HighScore } from '../storage/index.ts';
 import { useWords } from './context.ts';
 
@@ -20,7 +21,7 @@ export function ScoreTable({ scores }: { scores: readonly HighScore[] }) {
         {scores.map((entry, i) => (
           <tr key={i}>
             <td>{t.scores.placeValue(i + 1)}</td>
-            <th scope="row">{entry.name}</th>
+            <th scope="row">{shownName(t, entry.name)}</th>
             <td>{t.modes[entry.mode]}</td>
             <td>{t.scores.dateValue(entry.date)}</td>
             <td>{t.format.number(entry.score)}</td>
