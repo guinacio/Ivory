@@ -1,21 +1,24 @@
+import { Fragment } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { DICE_COUNT, ROLLS_PER_TURN, ROUNDS, type GameState } from '../engine/index.ts';
+import { playerName, type Words } from '../i18n/index.ts';
 import { DiceLayer } from './DiceLayer.tsx';
 import { Felt } from './Felt.tsx';
 import { GameOver } from './GameOver.tsx';
 import { Scorecard } from './Scorecard.tsx';
-import { openDialog, useServices } from './context.ts';
+import { openDialog, useServices, useWords } from './context.ts';
 import { useGameKeys } from './useGameKeys.ts';
 
-function turnText(game: GameState): string {
+function turnText(game: GameState, t: Words): string {
   const people = game.players.filter((player) => player.kind === 'human').length;
   const player = game.players[game.current]!;
-  if (player.kind === 'computer') return "computer's turn";
-  return people > 1 ? `${player.name}'s turn` : 'your turn';
+  if (player.kind === 'computer') return t.game.computerTurn;
+  return people > 1 ? t.game.turnOf(playerName(t, player)) : t.game.yourTurn;
 }
 
 export function GameScreen({ game }: { game: GameState }) {
   const { controller } = useServices();
+  const t = useWords();
   const rollButton = useRef<HTMLButtonElement>(null);
   useGameKeys(controller);
 
@@ -37,29 +40,34 @@ export function GameScreen({ game }: { game: GameState }) {
   const loose = game.dice ? game.holds.filter((held) => !held).length : DICE_COUNT;
   const muted = controller.settings.value.muted;
 
-  let label = `Roll ${loose === 1 ? '1 die' : `${loose} dice`}`;
-  if (computer) label = 'Finish its turn';
-  else if (rolling) label = 'Rolling';
-  else if (left === 0) label = 'Choose a score';
-  else if (loose === 0) label = 'All dice held';
+  let label = t.game.roll(loose);
+  if (computer) label = t.game.finishTurn;
+  else if (rolling) label = t.game.rolling;
+  else if (left === 0) label = t.game.chooseScore;
+  else if (loose === 0) label = t.game.allHeld;
+  const [leftBold, leftRest] = t.game.rollsLeft(left, ROLLS_PER_TURN);
 
   return (
     <main class="screen game">
       <header class="bar">
-        <h1 class="brand">Ivory</h1>
+        <h1 class="brand">{t.brand}</h1>
         <p class="round">
-          Round {game.round} of {ROUNDS}
-          {over ? '' : `, ${turnText(game)}`}
+          {t.game.roundAndTurn(game.round, ROUNDS, over ? null : turnText(game, t)).map((part, i) => (
+            <Fragment key={i}>
+              {i > 0 && ' '}
+              <span>{part}</span>
+            </Fragment>
+          ))}
         </p>
-        <nav class="tools" aria-label="Game">
+        <nav class="tools" aria-label={t.game.tools}>
           <button type="button" onClick={() => (openDialog.value = 'rules')}>
-            Rules
+            {t.tools.rules}
           </button>
           <button type="button" onClick={() => controller.changeSettings({ muted: !muted })}>
-            {muted ? 'Sound off' : 'Sound on'}
+            {muted ? t.tools.soundOff : t.tools.soundOn}
           </button>
           <button type="button" onClick={() => (openDialog.value = 'menu')}>
-            Menu
+            {t.tools.menu}
           </button>
         </nav>
       </header>
@@ -67,8 +75,8 @@ export function GameScreen({ game }: { game: GameState }) {
       <DiceLayer game={game} />
       <div class="act" style={over ? { visibility: 'hidden' } : undefined}>
         <div class="left">
-          <strong>{left === 0 ? 'No rolls left' : left === 1 ? '1 roll left' : `${left} rolls left`}</strong>
-          {left > 0 && ` of ${ROLLS_PER_TURN}`}
+          <strong>{leftBold}</strong>
+          {leftRest}
           <div class="marks" aria-hidden="true">
             {Array.from({ length: ROLLS_PER_TURN }, (_, i) => (
               <i key={i} class={i >= game.rollsUsed ? 'on' : ''} />

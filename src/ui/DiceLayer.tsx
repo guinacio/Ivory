@@ -2,8 +2,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import { trayOrder } from '../dice3d/order.ts';
 import type { DieAnchor, Rect } from '../dice3d/types.ts';
 import type { Face, GameState } from '../engine/index.ts';
-import { FACE_NAMES } from '../app/words.ts';
-import { useServices } from './context.ts';
+import { useServices, useWords } from './context.ts';
 
 const PIPS: Record<Face, [number, number][]> = {
   1: [[50, 50]],
@@ -48,6 +47,7 @@ function FlatDie({ face }: { face: Face | null }) {
  */
 export function DiceLayer({ game }: { game: GameState }) {
   const { controller, host } = useServices();
+  const t = useWords();
   // Flat dice also stand in while the 3D ones are still loading.
   const flat = host.status.value !== 'ready';
   const anchors = host.anchors.value;
@@ -64,12 +64,12 @@ export function DiceLayer({ game }: { game: GameState }) {
   });
 
   return (
-    <div ref={group} class={`dice ${flat ? 'flat' : ''}`} role="group" aria-label="Dice">
+    <div ref={group} class={`dice ${flat ? 'flat' : ''}`} role="group" aria-label={t.game.dice}>
       {screenOrder(game, flat ? null : anchors).map((die, place) => {
         const face = hidden ? null : game.dice![die]!;
         const held = !hidden && game.holds[die]!;
         const anchor = anchors[die];
-        const label = `Die ${place + 1}${held ? ' held' : ''}, ${face ? FACE_NAMES[face] : 'not rolled'}`;
+        const label = t.game.die(place + 1, held, face && t.faces[face]);
         const box = anchor && touchable(anchor.box);
         return (
           <button
@@ -100,7 +100,7 @@ export function DiceLayer({ game }: { game: GameState }) {
                     : { left: px(anchor.labelX - box!.x), top: px(anchor.labelY - box!.y) }
                 }
               >
-                Held
+                {t.game.held}
               </span>
             )}
           </button>

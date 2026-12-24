@@ -16,6 +16,7 @@ function setup({ store = memoryStore() as Store, instant = true } = {}) {
     store,
     sounds,
     systemReducedMotion: signal(false),
+    systemLanguage: signal('en'),
     newSeed: () => SEED,
     now: () => new Date(2026, 11, 23, 9, 0),
     wait: () => (instant ? Promise.resolve() : new Promise((resolve) => waits.push(resolve))),

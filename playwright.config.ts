@@ -9,6 +9,8 @@ export default defineConfig({
     baseURL: 'http://localhost:4319',
     channel: process.env.CHANNEL ?? 'msedge',
     viewport: { width: 1440, height: 900 },
+    // The game follows the browser's language, so the tests say which one they read.
+    locale: 'en-US',
     serviceWorkers: 'block',
   },
   webServer: {

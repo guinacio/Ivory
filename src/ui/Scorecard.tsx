@@ -1,6 +1,6 @@
-import { CATEGORY_NAMES, CATEGORY_NOTES } from '../app/words.ts';
 import { CATEGORIES, cardTotal, type GameState } from '../engine/index.ts';
-import { useServices } from './context.ts';
+import { playerName, type NotedCategory } from '../i18n/index.ts';
+import { useServices, useWords } from './context.ts';
 
 /** Whose open categories stand out: the person playing, or the first person while the computer plays. */
 function viewer(game: GameState): number {
@@ -10,17 +10,18 @@ function viewer(game: GameState): number {
 
 export function Scorecard({ game }: { game: GameState }) {
   const { controller } = useServices();
+  const t = useWords();
   const acting = controller.canAct.value && game.dice !== null;
   const me = viewer(game);
   const picking = controller.picking.value;
   const ownBest = controller.scores.value[0]?.score;
 
   return (
-    <section class="card scorecard" data-players={game.players.length} aria-label="Scorecard">
-      <div role="table" aria-label="Scores" class="rows">
+    <section class="card scorecard" data-players={game.players.length} aria-label={t.card.region}>
+      <div role="table" aria-label={t.card.table} class="rows">
         <div role="row" class="row head">
           <div role="columnheader" class="title">
-            Scorecard
+            {t.card.title}
           </div>
           {game.players.map((player, i) => (
             <div
@@ -28,14 +29,14 @@ export function Scorecard({ game }: { game: GameState }) {
               key={i}
               class={`total ${i === game.current && game.status === 'playing' ? 'now' : ''}`}
             >
-              <span class="name">{player.name}</span>
-              <b>{cardTotal(game.cards[i]!)}</b>
+              <span class="name">{playerName(t, player)}</span>
+              <b>{t.format.number(cardTotal(game.cards[i]!))}</b>
             </div>
           ))}
         </div>
         {CATEGORIES.map((category) => {
           const mine = game.cards[me]![category];
-          const note = CATEGORY_NOTES[category];
+          const note = category in t.notes ? t.notes[category as NotedCategory] : null;
           return (
             <div
               role="row"
@@ -44,7 +45,7 @@ export function Scorecard({ game }: { game: GameState }) {
               data-category={category}
             >
               <div role="rowheader" class="category">
-                <span>{CATEGORY_NAMES[category]}</span>
+                <span>{t.categories[category]}</span>
                 {note && <small>{note}</small>}
               </div>
               {game.players.map((_, i) => {
@@ -56,11 +57,11 @@ export function Scorecard({ game }: { game: GameState }) {
                       <button
                         type="button"
                         class="take"
-                        aria-label={`Score in ${CATEGORY_NAMES[category]}`}
+                        aria-label={t.card.take(t.categories[category])}
                         onClick={() => controller.score(category)}
                       />
                     ) : (
-                      scored
+                      scored !== null && t.format.number(scored)
                     )}
                   </div>
                 );
@@ -70,8 +71,8 @@ export function Scorecard({ game }: { game: GameState }) {
         })}
       </div>
       <p class="foot">
-        <span>{acting ? 'Outlined boxes are open to you' : ''}</span>
-        {ownBest !== undefined && <span>Your best {ownBest}</span>}
+        <span>{acting ? t.card.open : ''}</span>
+        {ownBest !== undefined && <span>{t.card.best(ownBest)}</span>}
       </p>
     </section>
   );

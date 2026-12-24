@@ -8,6 +8,7 @@ const ALLOWED: Record<string, string[]> = {
   theme: [],
   audio: [],
   storage: ['engine'],
+  i18n: ['engine', 'storage'],
   dice3d: ['engine', 'theme'],
 };
 
