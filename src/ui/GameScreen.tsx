@@ -1,3 +1,4 @@
+import { Fragment } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { DICE_COUNT, ROLLS_PER_TURN, ROUNDS, type GameState } from '../engine/index.ts';
 import type { Words } from '../i18n/index.ts';
@@ -50,7 +51,14 @@ export function GameScreen({ game }: { game: GameState }) {
     <main class="screen game">
       <header class="bar">
         <h1 class="brand">{t.brand}</h1>
-        <p class="round">{t.game.roundAndTurn(game.round, ROUNDS, over ? null : turnText(game, t))}</p>
+        <p class="round">
+          {t.game.roundAndTurn(game.round, ROUNDS, over ? null : turnText(game, t)).map((part, i) => (
+            <Fragment key={i}>
+              {i > 0 && ' '}
+              <span>{part}</span>
+            </Fragment>
+          ))}
+        </p>
         <nav class="tools" aria-label={t.game.tools}>
           <button type="button" onClick={() => (openDialog.value = 'rules')}>
             {t.tools.rules}

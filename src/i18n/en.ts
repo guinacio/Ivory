@@ -87,7 +87,7 @@ export const en: Translation = (f) => {
       yourTurn: 'your turn',
       computerTurn: "computer's turn",
       turnOf: (name) => `${name}'s turn`,
-      roundAndTurn: (current, rounds, turn) => (turn ? `${round(current, rounds)}, ${turn}` : round(current, rounds)),
+      roundAndTurn: (current, rounds, turn) => (turn ? [`${round(current, rounds)},`, turn] : [round(current, rounds)]),
       roll: (dice) => f.count(dice, { one: 'Roll # die', other: 'Roll # dice' }),
       finishTurn: 'Finish its turn',
       rolling: 'Rolling',

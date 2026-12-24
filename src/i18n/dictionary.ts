@@ -74,8 +74,11 @@ export interface Dictionary {
     readonly yourTurn: string;
     readonly computerTurn: string;
     readonly turnOf: (name: string) => string;
-    /** The round, then whose turn it is, or only the round once the game is over. */
-    readonly roundAndTurn: (round: number, rounds: number, turn: string | null) => string;
+    /**
+     * The round, then whose turn it is (or only the round once the game is over).
+     * A narrow screen breaks the line only between the parts.
+     */
+    readonly roundAndTurn: (round: number, rounds: number, turn: string | null) => readonly string[];
     readonly roll: (dice: number) => string;
     readonly finishTurn: string;
     readonly rolling: string;

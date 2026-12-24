@@ -70,6 +70,7 @@ const SAME_IN_BOTH = new Set([
   'rules.keys[3].term',
   'rules.keys[4].term',
   'game.rollsLeft()[1]',
+  'game.roundAndTurn()[1]',
 ]);
 
 describe('the dictionaries', () => {

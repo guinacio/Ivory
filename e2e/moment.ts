@@ -34,5 +34,6 @@ export async function openMoment(page: Page, game: GameState = ROUND_EIGHT) {
     }
   }, JSON.stringify(game));
   await page.goto('/');
-  await page.getByRole('button', { name: /Continue your game/ }).click();
+  // The resume button, whatever language the page is in.
+  await page.locator('button.resume').click();
 }

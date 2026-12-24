@@ -61,8 +61,8 @@ export const ptBR: Translation = (f) => {
       settings: 'Ajustes',
       menu: 'Menu',
       close: 'Fechar',
-      soundOn: 'Som ligado',
-      soundOff: 'Som desligado',
+      soundOn: 'Com som',
+      soundOff: 'Sem som',
     },
 
     menu: {
@@ -92,7 +92,7 @@ export const ptBR: Translation = (f) => {
       yourTurn: 'sua vez',
       computerTurn: 'vez do computador',
       turnOf: (name) => `vez de ${name}`,
-      roundAndTurn: (current, rounds, turn) => (turn ? `${round(current, rounds)}, ${turn}` : round(current, rounds)),
+      roundAndTurn: (current, rounds, turn) => (turn ? [`${round(current, rounds)},`, turn] : [round(current, rounds)]),
       roll: (dice) => f.count(dice, { one: 'Lançar # dado', other: 'Lançar # dados' }),
       finishTurn: 'Terminar a vez dele',
       rolling: 'Lançando',
